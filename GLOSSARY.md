@@ -21,7 +21,7 @@ A timed test that the typist walked away from before the time ran out. It is nei
 _Avoid_: Idle test
 
 **Daily time**:
-The time spent typing on each day, including in tests that aren't counted.
+The time spent typing on each day, including in tests that aren't counted. Only the start of a long pause is part of it.
 _Avoid_: Activity, usage
 
 **Run**:

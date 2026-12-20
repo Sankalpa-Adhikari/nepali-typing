@@ -152,6 +152,19 @@ describe('results', () => {
     expect(app.daysStore.get()).toEqual({})
   })
 
+  it('add a long pause to the day only in part, also after importing a backup', async () => {
+    const app = await open()
+    // An hour between the first key and the second.
+    let test = reduce(createTest(['घर'], false, 'free'), { type: 'insert', char: 'घ', now: 1000 })
+    test = reduce(test, { type: 'insert', char: 'र', now: 3_601_000 })
+    const { result: saved } = app.saveResult({ ...words10, mode: 'quote', amount: 'short' }, test)
+    expect(saved.seconds).toBe(3600)
+    const seconds = () => Object.values(app.daysStore.get()).map((day) => day.seconds)
+    expect(seconds()).toEqual([10])
+    app.applyBackup(app.readBackup(app.createBackup())!)
+    expect(seconds()).toEqual([10])
+  })
+
   it('move a custom text on, unless it was a repeat', async () => {
     const app = await open()
     const custom = { ...words10, mode: 'custom', amount: 'ta' } as TestConfig

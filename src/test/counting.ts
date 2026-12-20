@@ -11,6 +11,9 @@ export type NotCounted = 'abandoned' | 'short' | 'practice' | 'lesson' | 'repeat
 /** A timed test without a key press in its last seconds was walked away from. */
 const ABANDONED_SECONDS = 5
 
+/** Only this much of a pause counts as daily time: enough to look for a key, but not a break. */
+const MAX_PAUSE_SECONDS = 10
+
 /** What to say about a test that isn't counted. It's a warning if you may have expected it to be. */
 export const notCountedNotes: Record<NotCounted, { text: string; warning: boolean }> = {
   abandoned: {
@@ -32,7 +35,7 @@ export const notCountedNotes: Record<NotCounted, { text: string; warning: boolea
   },
 }
 
-type FinishedTest = Pick<TestState, 'words' | 'samples' | 'rule' | 'startedAt' | 'endedAt'>
+type FinishedTest = Pick<TestState, 'words' | 'samples' | 'log' | 'rule' | 'startedAt' | 'endedAt'>
 
 export type Outcome = {
   /** Why it stays out of the history, if it does. */
@@ -52,9 +55,18 @@ export function countTest(config: TestConfig, test: FinishedTest, repeated: bool
     notCounted,
     canBeBest: !notCounted && kindOf({ config, stopOnError: test.rule === 'stop' }).hasBest,
     // Someone who walked away wasn't typing.
-    dailySeconds: notCounted === 'abandoned' ? 0 : testSeconds(test),
+    dailySeconds: notCounted === 'abandoned' ? 0 : secondsTyping(test),
     textMovesOn: config.mode === 'custom' && !repeated,
   }
+}
+
+/** How long a test took, with its long pauses cut short. */
+function secondsTyping(test: FinishedTest): number {
+  const end = test.endedAt - test.startedAt
+  // A key can come after the end of a timed test, when the clock was held up by the computer sleeping.
+  const times = [...test.log.map((press) => Math.min(press.at, end)), end]
+  const cut = times.reduce((sum, at, i) => sum + Math.max(0, at - (times[i - 1] ?? 0) - MAX_PAUSE_SECONDS * 1000), 0)
+  return cut ? Math.round((testSeconds(test) - cut / 1000) * 100) / 100 : testSeconds(test)
 }
 
 function whyNotCounted(config: TestConfig, test: FinishedTest, repeated: boolean): NotCounted | undefined {
