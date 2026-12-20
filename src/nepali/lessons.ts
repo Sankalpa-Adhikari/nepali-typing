@@ -115,9 +115,6 @@ export const lessons: readonly Lesson[] = [
   },
 ]
 
-/** The share of right key presses, in percent, that passes a lesson. */
-export const PASS_ACCURACY = 90
-
 const LENGTH = 24
 const MIN_DRILLS = 8
 /** With fewer fitting words than this, they would repeat too much to be worth it. */

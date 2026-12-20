@@ -4,18 +4,19 @@ import { Check } from 'lucide-react'
 import { buttonStyles } from '../components/button-styles'
 import { PageTitle } from '../components/ui'
 import { isJoiner, keycap } from '../nepali/layout'
-import { type Lesson, lessons, PASS_ACCURACY } from '../nepali/lessons'
+import { type Lesson, lessons } from '../nepali/lessons'
 import { lessonsStore } from '../storage/practice'
 import { useStore } from '../storage/store'
+import { firstNotPassed, isPassed, PASS_ACCURACY } from '../test/lesson-progress'
+import { shownAccuracy } from '../test/stats'
 import { colors, font, media, radius, space } from '../tokens.stylex'
 
 export const Route = createFileRoute('/lessons')({ component: LessonsPage })
 
 function LessonsPage() {
   const progress = useStore(lessonsStore)
-  const isPassed = (lesson: Lesson) => (progress[lesson.id]?.accuracy ?? 0) >= PASS_ACCURACY
-  const next = lessons.find((lesson) => !isPassed(lesson))
-  const passed = lessons.filter(isPassed).length
+  const next = firstNotPassed(progress)
+  const passed = lessons.filter(({ id }) => isPassed(progress[id])).length
 
   return (
     <>
@@ -48,15 +49,15 @@ function LessonsPage() {
                 search={{ mode: 'lesson', amount: lesson.id }}
                 {...stylex.props(styles.lesson, lesson === next && styles.next)}
               >
-                <span {...stylex.props(styles.number, isPassed(lesson) && styles.numberPassed)}>
-                  {isPassed(lesson) ? <Check size={16} aria-label={`Lesson ${i + 1}, passed`} /> : i + 1}
+                <span {...stylex.props(styles.number, isPassed(best) && styles.numberPassed)}>
+                  {isPassed(best) ? <Check size={16} aria-label={`Lesson ${i + 1}, passed`} /> : i + 1}
                 </span>
                 <span {...stylex.props(styles.title)}>{lesson.title}</span>
                 <span lang="ne" {...stylex.props(styles.chars)}>
                   {preview(lesson)}
                 </span>
                 <span {...stylex.props(styles.best)}>
-                  {best ? `${Math.floor(best.accuracy)}%, ${Math.round(best.wpm)} WPM` : 'Not started'}
+                  {best ? `${shownAccuracy(best.accuracy)}%, ${Math.round(best.wpm)} WPM` : 'Not started'}
                 </span>
               </Link>
             </li>

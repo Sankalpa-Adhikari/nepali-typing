@@ -10,6 +10,7 @@ import { Button, PageTitle, Stat } from '../components/ui'
 import { daysStore, describeResult, listKinds, personalBests, resultsStore } from '../storage/results'
 import { useStore } from '../storage/store'
 import { kindOf } from '../test/counting'
+import { shownAccuracy } from '../test/stats'
 import { colors, font, radius, space } from '../tokens.stylex'
 import { capitalize } from '../util'
 
@@ -18,7 +19,7 @@ export const Route = createFileRoute('/history')({ component: HistoryPage })
 const PAGE = 25
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' })
 const dayFormat = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' })
-const average = (values: number[]) => Math.round(values.reduce((a, b) => a + b, 0) / values.length)
+const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length
 
 function HistoryPage() {
   const all = useStore(resultsStore)
@@ -77,8 +78,8 @@ function HistoryPage() {
       <dl {...stylex.props(styles.stats)}>
         <Stat label="Tests" value={results.length.toLocaleString('en')} />
         <Stat label="Fastest" value={`${Math.round(Math.max(...results.map((r) => r.wpm)))} WPM`} />
-        <Stat label="Average speed" value={`${average(results.map((r) => r.wpm))} WPM`} />
-        <Stat label="Average accuracy" value={`${average(results.map((r) => r.accuracy))}%`} />
+        <Stat label="Average speed" value={`${Math.round(average(results.map((r) => r.wpm)))} WPM`} />
+        <Stat label="Average accuracy" value={`${shownAccuracy(average(results.map((r) => r.accuracy)))}%`} />
       </dl>
 
       {/* It's about all typing, so it doesn't follow the filter. */}
@@ -91,7 +92,7 @@ function HistoryPage() {
           ticks={results.map((r) => dayFormat.format(r.at))}
           titles={results.map((r) => `${dateFormat.format(r.at)}, ${describeResult(r)}`)}
           series={[{ name: 'WPM', values: results.map((r) => r.wpm) }]}
-          details={[{ name: '% accuracy', values: results.map((r) => Math.round(r.accuracy)) }]}
+          details={[{ name: '% accuracy', values: results.map((r) => shownAccuracy(r.accuracy)) }]}
         />
       </section>
 
@@ -144,7 +145,7 @@ function HistoryPage() {
                       {Math.round(r.wpm)}
                     </td>
                     <td {...stylex.props(styles.cell)}>{Math.round(r.raw)}</td>
-                    <td {...stylex.props(styles.cell)}>{Math.round(r.accuracy)}%</td>
+                    <td {...stylex.props(styles.cell)}>{shownAccuracy(r.accuracy)}%</td>
                     <td {...stylex.props(styles.cell)}>{Math.round(r.consistency)}%</td>
                   </tr>
                 ))}
