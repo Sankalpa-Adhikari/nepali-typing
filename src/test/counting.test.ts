@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest'
+import { makeConfig, type Mode, type TestConfig } from './config'
+import { canRace, countTest, kindOf } from './counting'
+
+const config = (mode: Mode, amount?: unknown, content = {}): TestConfig =>
+  makeConfig(mode, amount, { punctuation: false, numbers: false, ...content })
+
+/** A test of 20 seconds, with a press in every second except the last few. */
+function typed({ idle = 0, words = 25, rule = 'free' as const } = {}) {
+  return {
+    words: Array.from({ length: words }, () => 'घर'),
+    samples: Array.from({ length: 20 }, (_, i) => ({ wpm: 30, raw: i < 20 - idle ? 30 : 0, errors: 0 })),
+    rule: rule as 'free' | 'stop' | 'final',
+    startedAt: 1000,
+    endedAt: 21_000,
+  }
+}
+
+const all = { notCounted: undefined, canBeBest: true, dailySeconds: 20, textMovesOn: false }
+const noBest = { ...all, canBeBest: false }
+const abandoned = { notCounted: 'abandoned', canBeBest: false, dailySeconds: 0, textMovesOn: false }
+const stop = { ...typed(), rule: 'stop' as const }
+
+describe('countTest', () => {
+  it.each([
+    ['time', config('time', 15), typed(), false, all],
+    ['time, paused for four seconds at the end', config('time', 15), typed({ idle: 4 }), false, all],
+    ['time, abandoned', config('time', 15), typed({ idle: 5 }), false, abandoned],
+    ['time, repeated', config('time', 15), typed(), true, { ...noBest, notCounted: 'repeat' }],
+    ['time, repeated and abandoned', config('time', 15), typed({ idle: 5 }), true, abandoned],
+    ['time, stop on error', config('time', 15), stop, false, noBest],
+    ['words', config('words', 25), typed(), false, all],
+    ['words, with a pause at the end', config('words', 25), typed({ idle: 9 }), false, all],
+    ['words, repeated', config('words', 25), typed(), true, { ...noBest, notCounted: 'repeat' }],
+    ['words, stop on error', config('words', 25), stop, false, noBest],
+    ['quote, however short', config('quote', 'short'), typed({ words: 4 }), false, noBest],
+    ['custom', config('custom', 'ta'), typed({ words: 10 }), false, { ...noBest, textMovesOn: true }],
+    [
+      'custom, short',
+      config('custom', 'ta'),
+      typed({ words: 9 }),
+      false,
+      { ...noBest, notCounted: 'short', textMovesOn: true },
+    ],
+    ['custom, repeated', config('custom', 'ta'), typed(), true, { ...noBest, notCounted: 'repeat' }],
+    ['practice', config('practice', 'weak'), typed(), false, { ...noBest, notCounted: 'practice' }],
+    ['lesson', config('lesson'), typed(), false, { ...noBest, notCounted: 'lesson' }],
+  ])('%s', (_, config, test, repeated, expected) => {
+    expect(countTest(config, test, repeated)).toEqual(expected)
+  })
+})
+
+describe('kindOf', () => {
+  const id = (config: TestConfig, stopOnError?: boolean) => kindOf({ config, stopOnError }).id
+
+  it('tells apart tests that do not compare', () => {
+    const kinds = [
+      id(config('time', 60)),
+      id(config('time', 30)),
+      id(config('words', 60)),
+      id(config('time', 60, { punctuation: true })),
+      id(config('time', 60, { numbers: true })),
+      id(config('time', 60, { level: 'hard' })),
+      id(config('time', 60), true),
+      id(config('quote', 'short')),
+      id(config('custom', 'ta')),
+      id(config('custom', 'tb')),
+    ]
+    expect(new Set(kinds).size).toBe(kinds.length)
+  })
+
+  it('ignores options that make no difference to the words', () => {
+    expect(id(config('quote', 'short', { punctuation: true, level: 'hard' }))).toBe(id(config('quote', 'short')))
+    expect(id(config('time', 60), false)).toBe(id(config('time', 60)))
+  })
+
+  it('has a personal best only for time and words', () => {
+    const hasBest = (mode: Mode, stopOnError?: boolean) => kindOf({ config: config(mode), stopOnError }).hasBest
+    expect((['time', 'words', 'quote', 'custom', 'practice', 'lesson'] as const).filter((m) => hasBest(m))).toEqual([
+      'time',
+      'words',
+    ])
+    expect(hasBest('time', true)).toBe(false)
+  })
+})
+
+describe('canRace', () => {
+  it('follows earlier speeds only where there is a history, and never in a lesson', () => {
+    for (const mode of ['time', 'words', 'quote', 'custom'] as const)
+      for (const pace of ['best', 'average', 'custom'] as const) expect(canRace(config(mode), pace)).toBe(true)
+    expect(canRace(config('practice'), 'custom')).toBe(true)
+    expect(canRace(config('practice'), 'best')).toBe(false)
+    expect(canRace(config('practice'), 'average')).toBe(false)
+    expect(canRace(config('lesson'), 'custom')).toBe(false)
+  })
+})

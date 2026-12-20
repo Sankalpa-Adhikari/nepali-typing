@@ -118,13 +118,6 @@ export function usesWords(mode: Mode): boolean {
   return mode === 'time' || mode === 'words'
 }
 
-/** Tests with the same key are comparable, so they share a personal best. Others have none. */
-export function bestKey({ mode, amount, punctuation, numbers, level }: TestConfig): string | undefined {
-  return usesWords(mode)
-    ? [mode, amount, punctuation && 'p', numbers && 'n', level !== 'common' && level].filter(Boolean).join('-')
-    : undefined
-}
-
 export function describeConfig({ mode, amount, punctuation, numbers, level }: TestConfig): string {
   const name = {
     time: `${amount} seconds`,

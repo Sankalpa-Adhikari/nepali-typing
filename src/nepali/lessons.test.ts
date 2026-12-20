@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestKey, makeConfig, parseConfig, toSearch } from '../test/config'
+import { makeConfig, parseConfig, toSearch } from '../test/config'
 import { isJoiner, keycap, untypeable } from './layout'
 import { lessons, lessonText, lessonWords, taughtChars } from './lessons'
 import { splitClusters } from './clusters'
@@ -45,10 +45,9 @@ describe('lessons', () => {
     expect(words.filter((word) => [...word].some((c) => !all.has(c)))).toEqual([])
   })
 
-  it('are reachable by URL, and have no personal bests', () => {
+  it('are reachable by URL', () => {
     const config = makeConfig('lesson', 'halant', { punctuation: false, numbers: false })
     expect(parseConfig(toSearch(config))).toEqual(config)
     expect(parseConfig({ mode: 'lesson', amount: 'nope' })?.amount).toBe('first-keys')
-    expect(bestKey(config)).toBeUndefined()
   })
 })

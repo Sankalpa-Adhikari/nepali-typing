@@ -16,6 +16,10 @@ export type Stats = {
 
 const round = (n: number) => Math.round(n * 100) / 100
 
+/** How long a finished test took. */
+export const testSeconds = ({ startedAt, endedAt }: Pick<TestState, 'startedAt' | 'endedAt'>) =>
+  round((endedAt - startedAt) / 1000)
+
 export function computeStats(state: TestState): Stats {
   const ms = state.endedAt - state.startedAt
   const total = state.presses.correct + state.presses.wrong
@@ -24,7 +28,7 @@ export function computeStats(state: TestState): Stats {
     raw: round(toWpm(total, ms)),
     accuracy: total ? round((state.presses.correct / total) * 100) : 0,
     consistency: round(consistency(state.samples.map((s) => s.raw))),
-    seconds: round(ms / 1000),
+    seconds: testSeconds(state),
     characters: countCharacters(state),
   }
 }

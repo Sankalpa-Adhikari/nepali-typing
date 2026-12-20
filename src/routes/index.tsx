@@ -13,6 +13,7 @@ import { findText, textsStore, updateText } from '../storage/texts'
 import { useStore } from '../storage/store'
 import { defaultConfig, findLesson, parseConfig, type TestConfig, type TestSearch, toSearch } from '../test/config'
 import { nextChar } from '../test/engine'
+import { canRace } from '../test/counting'
 import { useFocusMode, useSetFocusMode } from '../test/focus-mode'
 import { weakKeys } from '../test/keys'
 import { paceSpeed } from '../test/pace'
@@ -46,8 +47,6 @@ function TestPage() {
   return <Test key={JSON.stringify([config, search.repeat])} repeat={search.repeat} config={config} />
 }
 
-const usesHistory = ({ mode }: TestConfig) => mode !== 'lesson' && mode !== 'practice'
-
 function Test({ config, repeat }: { config: TestConfig; repeat?: string }) {
   const navigate = useNavigate()
   const settings = useStore(settingsStore)
@@ -75,15 +74,15 @@ function Test({ config, repeat }: { config: TestConfig; repeat?: string }) {
       const text = repeated
         ? repeatedText
         : custom && { name: custom.name, number: custom.part.number, count: custom.part.count }
-      const result = saveResult(config, done, { repeated, text })
-      if (custom && !repeated) updateText(custom.id, { position: custom.part.next, usedAt: Date.now() })
+      const { result, textMovesOn } = saveResult(config, done, { repeated, text })
+      if (custom && textMovesOn) updateText(custom.id, { position: custom.part.next, usedAt: Date.now() })
       void navigate({ to: '/results/$resultId', params: { resultId: result.id } })
     },
   })
-  // Lessons are about accuracy, and practice is made of your hardest words, so your usual speed doesn't apply.
   const [pace] = useState(() => {
-    if (config.mode === 'lesson' || (!usesHistory(config) && settings.pace !== 'custom')) return undefined
-    return paceSpeed(settings.pace, settings.paceWpm, earlierSpeeds(config))
+    if (!canRace(config, settings.pace)) return undefined
+    const earlier = earlierSpeeds({ config, stopOnError: settings.mistakes === 'stop' })
+    return paceSpeed(settings.pace, settings.paceWpm, earlier)
   })
   const running = state.status === 'running'
   useSetFocusMode(running)
@@ -110,7 +109,7 @@ function Test({ config, repeat }: { config: TestConfig; repeat?: string }) {
     pace !== undefined && `Pace ${Math.round(pace)} WPM`,
     pace === undefined &&
       (settings.pace === 'best' || settings.pace === 'average') &&
-      usesHistory(config) &&
+      canRace(config, settings.pace) &&
       'No pace yet for this test',
   ].filter(Boolean)
 

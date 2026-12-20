@@ -51,7 +51,7 @@ Time and words tests use one of three lists: **Common** (everyday words), **Exte
 
 In Settings, and for every kind of test, lessons included:
 
-- **Mistakes:** "Stop until right" doesn't go on past a wrong key; "No Backspace" lets you correct nothing. Tests with "Stop until right" are saved, but don't count as personal bests.
+- **Mistakes:** "Stop until right" doesn't go on past a wrong key; "No Backspace" lets you correct nothing. Tests with "Stop until right" are saved, but don't count as personal bests, and the pace caret only compares them with each other.
 - **Opposite Shift only** refuses a key pressed with the Shift on its own side.
 
 **Repeat this test** on the result page gives you the same words again. Repeats aren't saved to the history.

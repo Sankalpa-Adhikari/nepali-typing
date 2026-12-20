@@ -125,7 +125,7 @@ describe('results', () => {
 
   it('are saved with the day, the keys and the personal best', async () => {
     const app = await open()
-    const saved = app.saveResult(words10, finishedTest(Array.from({ length: 10 }, () => 'घर')))
+    const { result: saved } = app.saveResult(words10, finishedTest(Array.from({ length: 10 }, () => 'घर')))
     expect(saved).toMatchObject({ best: true, accuracy: 100 })
     expect(saved.notCounted).toBeUndefined()
     expect(stored('results')).toHaveLength(1)
@@ -136,10 +136,68 @@ describe('results', () => {
 
   it('leave repeats out of the history, but can still show them', async () => {
     const app = await open()
-    const saved = app.saveResult(words10, finishedTest(['घर', 'पानी']), { repeated: true })
+    const { result: saved } = app.saveResult(words10, finishedTest(['घर', 'पानी']), { repeated: true })
     expect(saved).toMatchObject({ notCounted: 'repeat', best: false })
     expect(app.resultsStore.get()).toEqual([])
     expect(app.findResult(saved.id)).toEqual(saved)
+  })
+
+  it('add no daily time for a repeat that was abandoned', async () => {
+    const app = await open()
+    const time15 = { ...words10, mode: 'time', amount: 15 } as TestConfig
+    const second = (raw: number) => ({ wpm: 0, raw, errors: 0 })
+    const test = { ...finishedTest(['घर']), samples: [60, 0, 0, 0, 0, 0].map(second) }
+    const { result: saved } = app.saveResult(time15, test, { repeated: true })
+    expect(saved.notCounted).toBe('abandoned')
+    expect(app.daysStore.get()).toEqual({})
+  })
+
+  it('move a custom text on, unless it was a repeat', async () => {
+    const app = await open()
+    const custom = { ...words10, mode: 'custom', amount: 'ta' } as TestConfig
+    expect(app.saveResult(custom, finishedTest(['घर'])).textMovesOn).toBe(true)
+    expect(app.saveResult(custom, finishedTest(['घर']), { repeated: true }).textMovesOn).toBe(false)
+  })
+
+  it('give earlier speeds of the same kind only, stop on error apart', async () => {
+    const app = await open()
+    app.resultsStore.set([
+      result('a', { wpm: 30 }),
+      result('b', { wpm: 20, stopOnError: true }),
+      result('c', { wpm: 40, config: { ...words10, punctuation: true } }),
+      result('d', { wpm: 35 }),
+    ])
+    expect(app.earlierSpeeds({ config: words10 })).toEqual([30, 35])
+    expect(app.earlierSpeeds({ config: words10, stopOnError: true })).toEqual([20])
+  })
+
+  it('are listed by kind: a renamed text once, and texts sharing a name numbered', async () => {
+    const { listKinds } = await open()
+    const text = (id: string, amount: string, name: string, change: Partial<Result> = {}) =>
+      result(id, {
+        config: { ...words10, mode: 'custom', amount },
+        text: { name, number: 1, count: 1 },
+        ...change,
+      })
+    const kinds = listKinds([
+      text('a', 'ta', 'Draft'),
+      text('b', 'tb', 'Essay'),
+      text('c', 'tb', 'Essay', { stopOnError: true }),
+      text('d', 'ta', 'Essay'),
+      text('e', 'ta', 'Essay', { stopOnError: true }),
+      result('f', { config: { ...words10, amount: 100 } }),
+      result('g'),
+      result('h'),
+    ])
+    expect(kinds.map((k) => k.name)).toEqual([
+      '10 words',
+      '100 words',
+      'custom text “Essay”',
+      'custom text “Essay” (2)',
+      'custom text “Essay” (2), stop on error',
+      'custom text “Essay”, stop on error',
+    ])
+    expect(new Set(kinds.map((k) => k.id)).size).toBe(6)
   })
 
   it('over the limit drop the oldest, but never a personal best', async () => {
