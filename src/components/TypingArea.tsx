@@ -56,11 +56,11 @@ export function TypingArea({ state, settings, pace, inputRef, onPress, onBackspa
       oppositeShift: settings.oppositeShift,
     })
     if (meaning.type === 'leave') return
-    if (meaning.type === 'restart') return onRestart()
-    event.preventDefault()
-    if (meaning.type === 'backspace') return onBackspace(meaning.wholeWord)
+    if (meaning.type !== 'restart') event.preventDefault()
     if (meaning.type === 'ignore') return
     setWrongShift(meaning.type === 'wrongShift' ? meaning.side : undefined)
+    if (meaning.type === 'restart') onRestart()
+    if (meaning.type === 'backspace') onBackspace(meaning.wholeWord)
     if (meaning.type === 'press') onPress(meaning.char)
   }
 

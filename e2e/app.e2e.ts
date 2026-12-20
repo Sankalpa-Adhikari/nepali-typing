@@ -61,6 +61,29 @@ test('an English keyboard types the Romanized layout', async ({ page }) => {
   await expect(page.getByText("Below 90% this time. You've already passed this lesson.")).toBeVisible()
 })
 
+test('a key with the wrong Shift is refused until something else is pressed', async ({ page }) => {
+  await page.goto('/settings')
+  await page.getByRole('switch', { name: 'Opposite Shift only' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Test' }).click()
+  await expect(area(page)).toBeFocused()
+  const notice = page.getByText('Hold the right Shift for that key')
+
+  for (const key of ['Escape', 'Backspace']) {
+    await page.keyboard.press('ShiftLeft+KeyA')
+    await expect(notice).toBeVisible()
+    await page.keyboard.press(key)
+    await expect(notice).toBeHidden()
+  }
+
+  await page.keyboard.press('ShiftLeft+KeyA')
+  await expect(notice).toBeVisible()
+  // Following the advice doesn't take it away before the key is pressed.
+  await page.keyboard.down('ShiftRight')
+  await expect(notice).toBeVisible()
+  await page.keyboard.press('KeyA')
+  await expect(notice).toBeHidden()
+})
+
 test('typing hides everything else until the mouse moves', async ({ page }) => {
   await page.goto('/?mode=time&amount=30')
   const header = page.getByRole('banner')

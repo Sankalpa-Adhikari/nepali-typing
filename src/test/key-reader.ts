@@ -27,12 +27,12 @@ export function createKeyReader() {
       if (event.key === 'Shift') shifts.add(event.code)
       // A Shift released while another window had the focus.
       else if (!event.shiftKey) shifts.clear()
+      // An input method or touch keyboard is at work. First, because Esc and Backspace are then for its unfinished word.
+      if (composing || event.key === 'Process' || event.key === 'Unidentified') return { type: 'leave' }
       const modified = event.ctrlKey || event.altKey || event.metaKey
       if (event.key === 'Escape') return { type: 'restart' }
       if (event.key === 'Backspace') return { type: 'backspace', wholeWord: modified }
       if (modified) return { type: 'leave' }
-      // An input method or touch keyboard is at work.
-      if (composing || event.key === 'Process' || event.key === 'Unidentified') return { type: 'leave' }
       if (event.key === 'Enter') return { type: 'ignore' }
       const char =
         event.key === ' ' ? ' ' : isDevanagari(event.key) ? event.key : charForKey(event.code, event.shiftKey)

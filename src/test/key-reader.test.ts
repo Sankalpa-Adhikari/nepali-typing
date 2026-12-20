@@ -75,6 +75,12 @@ describe('a key', () => {
     expect(reader().down(key('Process', 'KeyN'))).toEqual(leave)
     expect(reader().down(key('Unidentified', ''))).toEqual(leave)
   })
+
+  it('belongs to the unfinished word of an input method, even Esc and Backspace', () => {
+    expect(reader().down(escape, true)).toEqual(leave)
+    expect(reader().down(backspace, true)).toEqual(leave)
+    expect(reader().down({ ...backspace, ctrlKey: true }, true)).toEqual(leave)
+  })
 })
 
 describe('opposite Shift only', () => {
