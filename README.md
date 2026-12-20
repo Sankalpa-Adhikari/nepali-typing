@@ -21,6 +21,8 @@ bun run check    # all the checks: format, lint, tests and build
 
 The browser tests use Chromium from your system if it's in `/usr/bin`. Otherwise, run `bunx playwright install chromium` once.
 
+On GitHub, all of these run for every pull request and every push to `main`; see `.github/workflows/ci.yml`.
+
 When hosting `dist/`, send unknown paths to `index.html`, so that links such as `/history` work. Use HTTPS, which offline use needs, and don't let `index.html` or `sw.js` be cached for long, or new versions will arrive late.
 
 ## Keys
