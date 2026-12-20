@@ -2,6 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import { keycap, rows } from '../nepali/layout'
 import type { KeyStat, KeyStats } from '../test/keys'
 import { colors, font, media, radius, space } from '../tokens.stylex'
+import { at } from '../util'
 
 const steps = [
   { from: 0, label: 'Under 2%' },
@@ -40,7 +41,7 @@ export function KeyHeatmap({ stats }: { stats: KeyStats }) {
         {rows.map((row, r) => (
           <div key={r} {...stylex.props(styles.row)}>
             {/* Widths are in fifteenths of the keyboard, as on a real one. */}
-            <div {...stylex.props(styles.indent(`${([0, 1.5, 1.75, 2.25][r] / 15) * 100}%`))} />
+            <div {...stylex.props(styles.indent(`${(at([0, 1.5, 1.75, 2.25], r) / 15) * 100}%`))} />
             {row.map((key) => (
               <div key={key.code} {...stylex.props(styles.key)}>
                 {half(key.shift)}

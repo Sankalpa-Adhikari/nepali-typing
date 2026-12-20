@@ -8,6 +8,7 @@ import { computeStats, type Stats } from '../test/stats'
 import type { Part } from '../test/texts'
 import { keyStatsStore, recordLesson } from './practice'
 import { createStore, isRecord } from './store'
+import { at } from '../util'
 
 export type Result = Stats & {
   id: string
@@ -171,7 +172,7 @@ export function condense(samples: Sample[]): { samples: Sample[]; sampleSeconds:
   return {
     sampleSeconds: size,
     samples: groups.map((group) => ({
-      wpm: Math.round(group[group.length - 1].wpm),
+      wpm: Math.round(at(group, group.length - 1).wpm),
       raw: Math.round(group.reduce((sum, s) => sum + s.raw, 0) / group.length),
       errors: group.reduce((sum, s) => sum + s.errors, 0),
     })),

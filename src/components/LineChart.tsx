@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { CartesianGrid, Line, LineChart as Chart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { colors, font, radius, space } from '../tokens.stylex'
+import { at, capitalize } from '../util'
 
 export type Series = {
   name: string
@@ -39,7 +40,7 @@ export function LineChart({ label, series, ticks, titles, marks, details: extra 
         {series.map((s) => (
           <div key={s.name} {...stylex.props(styles.tooltipRow)}>
             <span {...stylex.props(styles.key, s.quiet && styles.keyQuiet)} />
-            <strong>{Math.round(s.values[i])}</strong> {s.name}
+            <strong>{Math.round(at(s.values, i))}</strong> {s.name}
           </div>
         ))}
         {details.map((d) => (
@@ -67,7 +68,7 @@ export function LineChart({ label, series, ticks, titles, marks, details: extra 
               <svg width={10} height={10} aria-hidden>
                 <Cross x={5} y={5} />
               </svg>
-              {marks.name[0].toUpperCase() + marks.name.slice(1)}
+              {capitalize(marks.name)}
             </span>
           )}
         </div>
@@ -77,7 +78,7 @@ export function LineChart({ label, series, ticks, titles, marks, details: extra 
           <CartesianGrid vertical={false} stroke={colors.border} />
           <XAxis
             dataKey="i"
-            tickFormatter={(i: number) => ticks[i]}
+            tickFormatter={(i: number) => ticks[i] ?? ''}
             tick={axisText}
             tickLine={false}
             axisLine={false}
@@ -113,7 +114,7 @@ export function LineChart({ label, series, ticks, titles, marks, details: extra 
               dot={
                 marks && !s.quiet
                   ? ({ cx, cy, index, key }) =>
-                      cx === undefined || cy === undefined ? null : marks.values[index] > 0 ? (
+                      cx === undefined || cy === undefined ? null : at(marks.values, index) > 0 ? (
                         <Cross key={key} x={cx} y={cy} />
                       ) : data.length === 1 ? (
                         <circle key={key} cx={cx} cy={cy} r={5} fill={colors.accent} />
@@ -151,7 +152,7 @@ export function LineChart({ label, series, ticks, titles, marks, details: extra 
                   <td {...stylex.props(styles.cell, styles.first)}>{title}</td>
                   {[...series, ...details].map((s) => (
                     <td key={s.name} {...stylex.props(styles.cell)}>
-                      {Math.round(s.values[i])}
+                      {Math.round(at(s.values, i))}
                     </td>
                   ))}
                 </tr>

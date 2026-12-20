@@ -1,4 +1,5 @@
 import { isJoiner } from '../nepali/layout'
+import { at } from '../util'
 
 // The typing test as a pure state machine. Every action that depends on the clock
 // carries `now` (performance.now()), so a test run is fully reproducible.
@@ -104,14 +105,14 @@ export function reduce(state: TestState, action: Action): TestState {
 
 function insert(state: TestState, char: string, now: number): TestState {
   const index = state.typed.length - 1
-  const expected = state.words[index]
-  const current = state.typed[index]
+  const expected = at(state.words, index)
+  const current = at(state.typed, index)
   if (current.length >= expected.length + MAX_EXTRA) return state
 
-  const at = current.length
+  const joiner = expected[current.length]
   // Zero-width joiners (गर्‍यो) are invisible and awkward to type, so skipping one is fine.
-  const skipsJoiner = isJoiner(expected[at]) && char !== expected[at] && char === expected[at + 1]
-  const next = current + (skipsJoiner ? expected[at] : '') + char
+  const skipsJoiner = isJoiner(joiner) && char !== joiner && char === expected[current.length + 1]
+  const next = current + (skipsJoiner ? joiner : '') + char
   const correct = char === expected[next.length - 1]
 
   const started: TestState = state.status === 'idle' ? { ...state, status: 'running', startedAt: now } : state
@@ -153,7 +154,7 @@ function backspace(state: TestState, wholeWord: boolean): TestState {
   // The text so far is always right, so Backspace only takes the wrong key away, as you'd expect after a mistake.
   if (state.rule === 'stop') return state.rejected ? { ...state, rejected: '' } : state
   const index = state.typed.length - 1
-  const current = state.typed[index]
+  const current = at(state.typed, index)
   if (current !== '') {
     let next = wholeWord ? '' : current.slice(0, -1)
     // Don't leave an invisible joiner behind: it would look as if nothing is left to delete.
@@ -173,8 +174,8 @@ function press({ presses }: TestState, correct: boolean): TestState['presses'] {
 /** The log with one more press. Takes the state from before the character is added. */
 function record(state: TestState, char: string, now: number): Press[] {
   const word = state.typed.length - 1
-  const expected = state.words[word]
-  const text = state.typed[word]
+  const expected = at(state.words, word)
+  const text = at(state.typed, word)
   const press: Press = {
     at: Math.round(now - state.startedAt),
     word,
@@ -226,7 +227,7 @@ export function scoredCharacters({ words, typed }: TestState): number {
   const last = typed.length - 1
   return typed.reduce((sum, text, i) => {
     if (i < last) return text === words[i] ? sum + keyCount(text) + 1 : sum
-    return words[i].startsWith(text) ? sum + keyCount(text) : sum
+    return at(words, i).startsWith(text) ? sum + keyCount(text) : sum
   }, 0)
 }
 
@@ -237,8 +238,8 @@ export function netWpm(state: TestState, now: number): number {
 /** The next character to press: a space at the end of a word, undefined when only Backspace helps. */
 export function nextChar({ words, typed, status, rule }: TestState): string | undefined {
   if (status === 'done') return undefined
-  const word = words[typed.length - 1]
-  const text = typed[typed.length - 1]
+  const word = at(words, typed.length - 1)
+  const text = at(typed, typed.length - 1)
   if (rule !== 'final' && !word.startsWith(text)) return undefined
   return expectedChar(word, text)
 }

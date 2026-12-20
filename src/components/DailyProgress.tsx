@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { calendarWeeks, dateOf, dayKey, type Days, formatDuration, streaks } from '../test/days'
 import { colors, font, radius, space } from '../tokens.stylex'
 import { Stat } from './ui'
+import { at } from '../util'
 
 const WEEKS = 53
 
@@ -50,7 +51,7 @@ export function DailyProgress({ days }: { days: Days }) {
           {weeks.map((week, w) => {
             const starts = week.find((date) => date.getDate() === 1)
             return (
-              <div key={dayKey(week[0])} {...stylex.props(styles.week)}>
+              <div key={dayKey(at(week, 0))} {...stylex.props(styles.week)}>
                 {/* A name in the last column would stick out. */}
                 <span {...stylex.props(styles.month)}>{starts && w < WEEKS - 1 && monthName.format(starts)}</span>
                 {week.map((date) => {
@@ -94,14 +95,13 @@ export function DailyProgress({ days }: { days: Days }) {
               </tr>
             </thead>
             <tbody>
-              {Object.keys(days)
-                .sort()
-                .reverse()
-                .map((key) => (
+              {Object.entries(days)
+                .sort(([a], [b]) => b.localeCompare(a))
+                .map(([key, day]) => (
                   <tr key={key}>
                     <td {...stylex.props(styles.cell, styles.first)}>{longDate.format(dateOf(key))}</td>
-                    <td {...stylex.props(styles.cell)}>{formatDuration(days[key].seconds)}</td>
-                    <td {...stylex.props(styles.cell)}>{days[key].tests}</td>
+                    <td {...stylex.props(styles.cell)}>{formatDuration(day.seconds)}</td>
+                    <td {...stylex.props(styles.cell)}>{day.tests}</td>
                   </tr>
                 ))}
             </tbody>

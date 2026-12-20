@@ -5,6 +5,7 @@ import { charForKey, charForText, isJoiner, isWrongShift, keycap, rows, strokeFo
 import { normalizeNepali } from './normalize'
 import { quotes } from './quotes'
 import { words, wordsByLevel } from './words'
+import { at } from '../util'
 
 describe('layout', () => {
   it('maps keys the way the Romanized layout does', () => {
@@ -99,7 +100,7 @@ describe('content', () => {
   it('has no misplaced signs', () => {
     // A cluster that starts with a combining sign means a typo in the source text.
     for (const text of [...words, ...allQuotes])
-      for (const cluster of splitClusters(text)) expect(keycap(cluster[0]), text).toBe(cluster[0])
+      for (const cluster of splitClusters(text)) expect(keycap(at(cluster, 0)), text).toBe(cluster[0])
   })
 
   it('only uses joiners right after a virama', () => {

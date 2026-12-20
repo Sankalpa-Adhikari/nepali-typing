@@ -11,11 +11,12 @@ import { Dialog, DialogActions } from './Dialog'
 import { Segmented } from './Segmented'
 import { toggleStyles } from './toggle-styles'
 import { Button } from './ui'
+import { capitalize } from '../util'
 
 const icons = { time: Clock, words: WholeWord, quote: Quote, custom: PencilLine }
 const modeOptions = modes.map((mode) => {
   const Icon = icons[mode]
-  return { value: mode, label: mode[0].toUpperCase() + mode.slice(1), icon: <Icon size={15} aria-hidden /> }
+  return { value: mode, label: capitalize(mode), icon: <Icon size={15} aria-hidden /> }
 })
 
 const levelOptions: { value: WordLevel; label: string }[] = [
@@ -47,7 +48,6 @@ function ConfigDialog({ config, text, onChange }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   // Nothing changes until it's confirmed, as a new kind of test starts over and would close the dialog.
   const [draft, setDraft] = useState<Config>(config)
-  const summary = describeConfig(config)
 
   return (
     <div {...stylex.props(styles.compact)}>
@@ -58,7 +58,7 @@ function ConfigDialog({ config, text, onChange }: Props) {
           dialog.current?.showModal()
         }}
       >
-        <SlidersHorizontal size={16} aria-hidden /> {summary[0].toUpperCase() + summary.slice(1)}
+        <SlidersHorizontal size={16} aria-hidden /> {capitalize(describeConfig(config))}
       </Button>
       <Dialog ref={dialog} title="Kind of test">
         <div {...stylex.props(styles.stack)}>

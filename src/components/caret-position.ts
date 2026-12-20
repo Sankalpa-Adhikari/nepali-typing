@@ -1,4 +1,5 @@
 import { splitClusters } from '../nepali/clusters'
+import { at } from '../util'
 
 /**
  * Where a caret goes after a number of characters of a word, measured from the drawn text.
@@ -12,18 +13,19 @@ export function caretPosition(
   extra: string,
   line: number,
 ) {
-  const element = container.children[index]
+  const element = at(container.children, index)
   const origin = container.getBoundingClientRect()
   const clusters = [...splitClusters(word), ...splitClusters(extra)]
 
   // Find the cluster the caret is in, and how far through it.
   let i = 0
   let left = chars
-  while (i < clusters.length - 1 && left >= clusters[i].length) left -= clusters[i++].length
-  const box = element.children[i].getBoundingClientRect()
-  const pad = parseFloat(getComputedStyle(element.children[i]).paddingLeft)
+  while (i < clusters.length - 1 && left >= at(clusters, i).length) left -= at(clusters, i++).length
+  const cluster = at(element.children, i)
+  const box = cluster.getBoundingClientRect()
+  const pad = parseFloat(getComputedStyle(cluster).paddingLeft)
   return {
-    x: box.left - origin.left + pad + (box.width - 2 * pad) * Math.min(1, left / clusters[i].length),
+    x: box.left - origin.left + pad + (box.width - 2 * pad) * Math.min(1, left / at(clusters, i).length),
     y: Math.round((box.top - origin.top) / line) * line,
   }
 }

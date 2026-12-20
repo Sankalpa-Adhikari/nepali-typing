@@ -99,19 +99,19 @@ describe('key statistics', () => {
     const stats = updateKeys({}, log)
     expect(stats['ण']).toEqual({ count: 3, miss: 0.666667, ms: 200, instead: { न: 0.666667 } })
     expect(stats['न']).toMatchObject({ count: 3, miss: 0 })
-    expect(usualSlip('ण', stats['ण'])).toEqual({ typed: 'न', shiftOnly: true })
+    expect(usualSlip('ण', stats['ण']!)).toEqual({ typed: 'न', shiftOnly: true })
   })
 
   it('ignores the rest of a word after a mistake, and long pauses', () => {
     expect(Object.keys(updateKeys({}, type(['घर', 'म'], 'गर').log))).toEqual(['घ'])
-    expect(updateKeys({}, type(['घर', 'म'], 'घर', 5000).log)['र'].ms).toBe(0)
+    expect(updateKeys({}, type(['घर', 'म'], 'घर', 5000).log)['र']?.ms).toBe(0)
   })
 
   it('forgets old mistakes as you improve', () => {
     let stats = updateKeys({}, type(['ण', 'म'], 'न').log)
     for (let i = 0; i < 200; i++) stats = updateKeys(stats, type(['ण', 'म'], 'ण').log)
-    expect(stats['ण'].miss).toBeLessThan(0.01)
-    expect(stats['ण'].count).toBe(50)
+    expect(stats['ण']?.miss).toBeLessThan(0.01)
+    expect(stats['ण']?.count).toBe(50)
   })
 
   it('ranks and points out weak keys only with enough presses', () => {

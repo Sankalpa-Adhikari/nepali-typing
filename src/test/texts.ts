@@ -1,3 +1,5 @@
+import { at } from '../util'
+
 /** How many words a text is typed at a time; 0 is all of it. */
 export const partSizes = [50, 100, 200, 0] as const
 export type PartSize = (typeof partSizes)[number]
@@ -33,7 +35,7 @@ export function partStarts(words: readonly string[], size: number): number[] {
     const ideal = start + size
     start = ideal
     for (let d = 0; d <= reach; d++) {
-      const end = [ideal - d, ideal + d].find((i) => endsSentence(words[i - 1]))
+      const end = [ideal - d, ideal + d].find((i) => endsSentence(words[i - 1] ?? ''))
       if (end !== undefined) {
         start = end
         break
@@ -70,7 +72,7 @@ export function positionAfterEdit(old: CustomText, text: string): number {
 /** A name for a text without one: its first words. */
 export function nameFrom(text: string): string {
   const words = toWords(text)
-  let name = words[0].slice(0, MAX_NAME)
+  let name = at(words, 0).slice(0, MAX_NAME)
   for (const word of words.slice(1, 5)) if (name.length + word.length < 40) name += ` ${word}`
   return name.replace(/[।,.;:!?"']+$/, '') || name
 }

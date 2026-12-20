@@ -10,6 +10,7 @@ import { Button, PageTitle, Stat } from '../components/ui'
 import { daysStore, describeResult, personalBests, resultsStore } from '../storage/results'
 import { useStore } from '../storage/store'
 import { colors, font, radius, space } from '../tokens.stylex'
+import { capitalize } from '../util'
 
 export const Route = createFileRoute('/history')({ component: HistoryPage })
 
@@ -17,7 +18,6 @@ const PAGE = 25
 const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' })
 const dayFormat = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' })
 const average = (values: number[]) => Math.round(values.reduce((a, b) => a + b, 0) / values.length)
-const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1)
 
 function HistoryPage() {
   const all = useStore(resultsStore)

@@ -7,11 +7,11 @@ import { defaultSettings, fontSizes, type Settings, settingsStore, themes } from
 import type { MistakeRule } from '../test/engine'
 import { isPaceWpm, type Pace, paceLimits } from '../test/pace'
 import { space } from '../tokens.stylex'
+import { capitalize } from '../util'
 
 export const Route = createFileRoute('/settings')({ component: SettingsPage })
 
-const options = <T extends string>(values: readonly T[]) =>
-  values.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))
+const options = <T extends string>(values: readonly T[]) => values.map((value) => ({ value, label: capitalize(value) }))
 
 const mistakeOptions: { value: MistakeRule; label: string }[] = [
   { value: 'free', label: 'Correct freely' },

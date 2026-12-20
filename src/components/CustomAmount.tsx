@@ -5,6 +5,7 @@ import { Dialog, DialogActions } from './Dialog'
 import { useAppForm } from './form'
 import { toggleStyles } from './toggle-styles'
 import { Button } from './ui'
+import { capitalize } from '../util'
 
 type Props = { mode: 'time' | 'words'; amount: number; onChange: (amount: number) => void }
 
@@ -56,7 +57,7 @@ export function CustomAmount({ mode, amount, onChange }: Props) {
           >
             {(field) => (
               <field.NumberField
-                label={unit[0].toUpperCase() + unit.slice(1)}
+                label={capitalize(unit)}
                 help={`From ${min} to ${max.toLocaleString('en')}${mode === 'time' ? ' (one hour)' : ''}.`}
               />
             )}

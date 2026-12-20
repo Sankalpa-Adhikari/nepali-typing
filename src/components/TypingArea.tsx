@@ -8,6 +8,7 @@ import { colors, font, media, radius } from '../tokens.stylex'
 import { caretPosition } from './caret-position'
 import { PaceCaret } from './PaceCaret'
 import { Word } from './Word'
+import { at } from '../util'
 
 type Props = {
   state: TestState
@@ -170,8 +171,8 @@ function useCaret(wordsRef: RefObject<HTMLDivElement | null>, state: TestState, 
   }, [wordsRef])
 
   const index = state.typed.length - 1
-  const word = state.words[index]
-  const typed = state.typed[index]
+  const word = at(state.words, index)
+  const typed = at(state.typed, index)
 
   useLayoutEffect(() => {
     const container = wordsRef.current!

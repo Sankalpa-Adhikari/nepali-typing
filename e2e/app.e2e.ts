@@ -51,7 +51,7 @@ test('an English keyboard types the Romanized layout', async ({ page }) => {
   const words = await shownWords(page)
   for (const [i, word] of words.entries()) {
     if (i > 0) await page.keyboard.press('Space')
-    for (const char of word) await page.keyboard.press(keys[char])
+    for (const char of word) await page.keyboard.press(keys[char] ?? char)
   }
   await expect(page.getByText(/^Lesson passed/)).toBeVisible()
 })

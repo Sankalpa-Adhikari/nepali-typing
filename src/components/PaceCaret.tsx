@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useEffectEvent, useState } from 'react'
 import { msPerKey, positionAfter } from '../test/pace'
 import { colors, media } from '../tokens.stylex'
 import { caretPosition } from './caret-position'
+import { at } from '../util'
 
 type Props = {
   wpm: number
@@ -22,7 +23,7 @@ export function PaceCaret({ wpm, words, wordsRef, startedAt, line, height, smoot
 
   const move = useEffectEvent((keys: number) => {
     const { word, chars } = positionAfter(words, keys)
-    const { x, y } = caretPosition(wordsRef.current!, word, words[word], chars, '', line)
+    const { x, y } = caretPosition(wordsRef.current!, word, at(words, word), chars, '', line)
     // Gliding to a new line would cross the words in between.
     setCaret((old) => ({ x, y, glide: old?.y === y }))
   })

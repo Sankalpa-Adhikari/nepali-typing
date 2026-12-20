@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { addTest, calendarWeeks, dayKey, type Days, formatDuration, mergeDays, streaks } from './days'
+import { at } from '../util'
 
 const day = { seconds: 60, tests: 1 }
 const on = (...keys: string[]): Days => Object.fromEntries(keys.map((key) => [key, day]))
@@ -31,8 +32,8 @@ describe('days', () => {
   it('lays weeks out from Sunday, ending today', () => {
     const weeks = calendarWeeks(new Date(2026, 11, 22, 12), 53) // a Tuesday
     expect(weeks).toHaveLength(53)
-    expect(weeks.every((week) => week[0].getDay() === 0)).toBe(true)
-    expect(weeks[52].map(dayKey)).toEqual(['2026-12-20', '2026-12-21', '2026-12-22'])
+    expect(weeks.every((week) => at(week, 0).getDay() === 0)).toBe(true)
+    expect(at(weeks, 52).map(dayKey)).toEqual(['2026-12-20', '2026-12-21', '2026-12-22'])
     const keys = weeks.flat().map(dayKey)
     expect(new Set(keys).size).toBe(52 * 7 + 3)
   })

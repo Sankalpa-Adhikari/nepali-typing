@@ -4,6 +4,7 @@ import { isJoiner, keycap, untypeable } from './layout'
 import { lessons, lessonText, lessonWords, taughtChars } from './lessons'
 import { splitClusters } from './clusters'
 import { words } from './words'
+import { at } from '../util'
 
 describe('lessons', () => {
   it('have unique ids and never teach a character twice', () => {
@@ -33,14 +34,14 @@ describe('lessons', () => {
           if (!isJoiner(target)) expect(all, target).toContain(target)
         // No sign without a letter to sit on.
         for (const word of text)
-          for (const cluster of splitClusters(word)) expect(keycap(cluster[0]), word).toBe(cluster[0])
+          for (const cluster of splitClusters(word)) expect(keycap(at(cluster, 0)), word).toBe(cluster[0])
       }
     },
   )
 
   it('have real words to type, and together cover the whole word list', () => {
     for (const lesson of lessons) expect(lessonWords(lesson).length, lesson.id).toBeGreaterThanOrEqual(8)
-    const all = taughtChars(lessons[lessons.length - 1])
+    const all = taughtChars(at(lessons, lessons.length - 1))
     expect(words.filter((word) => [...word].some((c) => !all.has(c)))).toEqual([])
   })
 

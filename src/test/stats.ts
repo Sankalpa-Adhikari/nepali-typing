@@ -1,4 +1,5 @@
 import { keyCount, netWpm, toWpm, type TestState } from './engine'
+import { at } from '../util'
 
 export type Characters = { correct: number; incorrect: number; extra: number; missed: number }
 
@@ -41,10 +42,10 @@ export function consistency(speeds: number[]): number {
 export function countCharacters({ words, typed }: TestState): Characters {
   const count: Characters = { correct: 0, incorrect: 0, extra: 0, missed: 0 }
   typed.forEach((text, i) => {
-    const word = words[i]
+    const word = at(words, i)
     for (let c = 0; c < Math.min(text.length, word.length); c++) {
       if (text[c] !== word[c]) count.incorrect++
-      else count.correct += keyCount(word[c])
+      else count.correct += keyCount(at(word, c))
     }
     count.extra += Math.max(0, text.length - word.length)
     // The word being typed when time ran out isn't missing anything yet.

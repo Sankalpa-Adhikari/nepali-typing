@@ -1,4 +1,5 @@
 import { keyCount, type TestState, toWpm } from './engine'
+import { at } from '../util'
 
 /** How one word of a test went. */
 export type ReviewWord = {
@@ -18,8 +19,8 @@ export function reviewWords({ words, typed, log }: TestState): ReviewWord[] {
   const ms = review.map(() => 0)
   const spaces = review.map(() => 0)
   log.forEach((press, i) => {
-    const entry = review[press.word]
-    if (i > 0) ms[press.word] += press.at - log[i - 1].at
+    const entry = at(review, press.word)
+    if (i > 0) ms[press.word] = at(ms, press.word) + press.at - at(log, i - 1).at
     if (press.typed === ' ') spaces[press.word] = 1
     if (press.typed === press.expected) return
     entry.misses++
@@ -27,8 +28,8 @@ export function reviewWords({ words, typed, log }: TestState): ReviewWord[] {
   })
   review.forEach((entry, i) => {
     // The test starts with the first key, so that key took no time.
-    const keys = keyCount(entry.typed) + spaces[i] - (i === 0 ? 1 : 0)
-    entry.wpm = Math.round(toWpm(keys, ms[i]))
+    const keys = keyCount(entry.typed) + at(spaces, i) - (i === 0 ? 1 : 0)
+    entry.wpm = Math.round(toWpm(keys, at(ms, i)))
   })
   // When time runs out between two words, the last one wasn't started.
   return review.filter((entry) => entry.typed !== '' || entry.misses > 0)

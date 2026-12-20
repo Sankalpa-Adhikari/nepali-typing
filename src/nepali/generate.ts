@@ -1,8 +1,9 @@
 import { type WordLevel, wordsByLevel } from './words'
+import { at } from '../util'
 
 export type Extras = { punctuation: boolean; numbers: boolean; level?: WordLevel }
 
-const pick = <T>(list: readonly T[], random: () => number): T => list[Math.floor(random() * list.length)]
+const pick = <T>(list: readonly T[], random: () => number): T => at(list, Math.floor(random() * list.length))
 
 export function toNepaliDigits(n: number | string): string {
   return String(n).replace(/\d/g, (d) => String.fromCharCode(0x0966 + Number(d)))

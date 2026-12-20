@@ -1,5 +1,6 @@
 import { isJoiner } from '../nepali/layout'
 import { keyCount } from './engine'
+import { at } from '../util'
 
 /** What the second caret follows. */
 export const paces = ['off', 'best', 'average', 'custom'] as const
@@ -29,14 +30,14 @@ export const msPerKey = (wpm: number) => 60_000 / (wpm * 5)
 /** Where you are after a number of right key presses: which word, and how many of its characters. */
 export function positionAfter(words: readonly string[], keys: number): { word: number; chars: number } {
   let left = keys
-  for (let word = 0; word < words.length; word++) {
-    const length = keyCount(words[word])
+  for (const [word, text] of words.entries()) {
+    const length = keyCount(text)
     if (left <= length) {
       let chars = 0
-      for (; left > 0; chars++) if (!isJoiner(words[word][chars])) left--
+      for (; left > 0; chars++) if (!isJoiner(text[chars])) left--
       return { word, chars }
     }
     left -= length + 1 // and the space
   }
-  return { word: words.length - 1, chars: words[words.length - 1].length }
+  return { word: words.length - 1, chars: at(words, words.length - 1).length }
 }

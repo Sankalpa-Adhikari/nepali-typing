@@ -10,7 +10,7 @@ export function dayKey(date: Date): string {
 }
 
 export function dateOf(key: string): Date {
-  const [year, month, day] = key.split('-').map(Number)
+  const [year = NaN, month = NaN, day = NaN] = key.split('-').map(Number)
   return new Date(year, month - 1, day)
 }
 

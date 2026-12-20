@@ -2,6 +2,7 @@ import { quotes, type QuoteLength } from '../nepali/quotes'
 import { type Lesson, lessons } from '../nepali/lessons'
 import { type WordLevel, wordLevels } from '../nepali/words'
 import { createQueue } from './queue'
+import { at } from '../util'
 
 export const modes = ['time', 'words', 'quote', 'custom'] as const
 /** The last two aren't chosen in the config bar, but started from their own pages. */
@@ -110,7 +111,7 @@ export function toSearch({ mode, amount, punctuation, numbers, level }: TestConf
 }
 
 export function findLesson(id: unknown): Lesson {
-  return lessons.find((lesson) => lesson.id === id) ?? lessons[0]
+  return lessons.find((lesson) => lesson.id === id) ?? at(lessons, 0)
 }
 
 export function usesWords(mode: Mode): boolean {

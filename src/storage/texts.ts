@@ -1,5 +1,6 @@
 import { type CustomText, nameFrom, partSizes, pickText } from '../test/texts'
 import { createStore, isRecord } from './store'
+import { at } from '../util'
 
 /** The single text kept before there could be several. */
 const oldTextStore = createStore('custom-text', (raw) => (typeof raw === 'string' ? raw : ''))
@@ -34,7 +35,7 @@ export const findText = (id: string | null) => pickText(textsStore.get(), id)
 
 /** Starts with a letter, so that a URL doesn't take it for a number. */
 export const newTextId = () =>
-  `t${crypto.getRandomValues(new Uint32Array(1))[0].toString(36)}${Date.now().toString(36)}`
+  `t${at(crypto.getRandomValues(new Uint32Array(1)), 0).toString(36)}${Date.now().toString(36)}`
 
 /** Adds a text, or replaces the one with its id. Changes nothing and returns false if the browser has no room for it. */
 export function saveText(text: CustomText): boolean {

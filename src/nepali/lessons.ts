@@ -2,6 +2,7 @@ import { createQueue } from '../test/queue'
 import { toNepaliDigits } from './generate'
 import { ZWJ } from './layout'
 import { words } from './words'
+import { at } from '../util'
 
 export type Lesson = {
   /** Used in the URL and to save progress, so don't change it. */
@@ -147,7 +148,7 @@ const isMark = (c: string) => /[\u0901-\u0903]/.test(c)
 
 /** A lesson's text: short made-up syllables that cover each new character, then real words. */
 export function lessonText(lesson: Lesson, random: () => number = Math.random): string[] {
-  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]
+  const pick = <T>(list: readonly T[]): T => at(list, Math.floor(random() * list.length))
   const fitting = lessonWords(lesson)
   const taught = [...taughtChars(lesson)]
   // ङ and ञ hardly ever carry a sign or start a syllable, and ृ follows only a few letters.
