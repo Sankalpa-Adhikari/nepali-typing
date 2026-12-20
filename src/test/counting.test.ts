@@ -5,11 +5,16 @@ import { canRace, countTest, kindOf } from './counting'
 const config = (mode: Mode, amount?: unknown, content = {}): TestConfig =>
   makeConfig(mode, amount, { punctuation: false, numbers: false, ...content })
 
-/** A test of 20 seconds, with a press in every second except the last few. */
+/** One press at each of these seconds. */
+const presses = (...seconds: number[]) =>
+  seconds.map((s) => ({ at: s * 1000, word: 0, expected: 'घ', typed: 'घ', onTrack: true }))
+
+/** A test of 20 seconds, with a press at the start of every second except the last few. */
 function typed({ idle = 0, words = 25, rule = 'free' as const } = {}) {
   return {
     words: Array.from({ length: words }, () => 'घर'),
     samples: Array.from({ length: 20 }, (_, i) => ({ wpm: 30, raw: i < 20 - idle ? 30 : 0, errors: 0 })),
+    log: presses(...Array.from({ length: 20 - idle }, (_, i) => i)),
     rule: rule as 'free' | 'stop' | 'final',
     startedAt: 1000,
     endedAt: 21_000,
@@ -47,6 +52,26 @@ describe('countTest', () => {
     ['lesson', config('lesson'), typed(), false, { ...noBest, notCounted: 'lesson' }],
   ])('%s', (_, config, test, repeated, expected) => {
     expect(countTest(config, test, repeated)).toEqual(expected)
+  })
+})
+
+describe('daily time', () => {
+  const daily = (mode: Mode, seconds: number[], end: number) =>
+    countTest(config(mode), { ...typed(), log: presses(...seconds), endedAt: 1000 + end * 1000 }, false).dailySeconds
+
+  it('has only the first 10 seconds of a pause', () => {
+    expect(daily('lesson', [0, 10, 20], 20)).toBe(20)
+    expect(daily('lesson', [0, 11, 20], 20)).toBe(19)
+    expect(daily('lesson', [0, 5, 3605, 3610], 3610)).toBe(20)
+  })
+
+  it('shortens every pause, in any kind of test', () => {
+    for (const mode of ['time', 'words', 'quote', 'custom', 'practice', 'lesson'] as const)
+      expect(daily(mode, [0, 30, 60, 62], 62)).toBe(22)
+  })
+
+  it('shortens a pause before the end', () => {
+    expect(daily('words', [0, 5], 65)).toBe(15)
   })
 })
 

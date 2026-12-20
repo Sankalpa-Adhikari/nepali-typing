@@ -18,6 +18,8 @@ export type Result = Stats & {
   samples: Sample[]
   /** Seconds per sample: 1, or more for a long test. */
   sampleSeconds: number
+  /** What it added to the daily time, if a long pause made that less than `seconds`. */
+  dailySeconds?: number
   /** It beat every earlier test of the same kind. */
   best: boolean
   /** How each word went. Kept for recent results only. */
@@ -92,6 +94,7 @@ function parseResult(raw: unknown): Result | undefined {
         text,
         best: raw.best === true,
         stopOnError: raw.stopOnError === true || undefined,
+        dailySeconds: numeric(raw, ['dailySeconds']) ? raw.dailySeconds : undefined,
         sampleSeconds: Number(raw.sampleSeconds) || 1,
       } as Result)
     : undefined
@@ -103,7 +106,7 @@ export const resultsStore = createStore<Result[]>('results', (raw) =>
 )
 
 export function daysFromResults(results: Result[]): Days {
-  return results.reduce<Days>((days, r) => addTest(days, new Date(r.at), r.seconds), {})
+  return results.reduce<Days>((days, r) => addTest(days, new Date(r.at), r.dailySeconds ?? r.seconds), {})
 }
 
 /**
@@ -226,6 +229,7 @@ export function saveResult(
     at: Date.now(),
     config,
     stopOnError,
+    dailySeconds: dailySeconds < stats.seconds ? dailySeconds : undefined,
     text,
     best: canBeBest && stats.wpm > (personalBests(earlier).get(kindOf({ config, stopOnError }).id)?.wpm ?? 0),
   }

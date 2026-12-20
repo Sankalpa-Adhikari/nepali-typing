@@ -66,7 +66,7 @@ Turn it on in Settings to race a second, fainter caret. It moves at your best or
 
 ## Daily progress
 
-History shows the time typed today, your streak of days in a row and a calendar of the past year. Everything you finish counts, including lessons, practice and repeats. A streak stands until a whole day passes without typing.
+History shows the time typed today, your streak of days in a row and a calendar of the past year. Everything you finish counts, including lessons, practice and repeats. If you pause for more than 10 seconds during a test, only the first 10 count. A streak stands until a whole day passes without typing.
 
 ## Where things are
 
