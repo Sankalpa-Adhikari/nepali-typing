@@ -62,7 +62,9 @@ export function countTest(config: TestConfig, test: FinishedTest, repeated: bool
 
 /** How long a test took, with its long pauses cut short. */
 function secondsTyping(test: FinishedTest): number {
-  const times = [...test.log.map((press) => press.at), test.endedAt - test.startedAt]
+  const end = test.endedAt - test.startedAt
+  // A key can come after the end of a timed test, when the clock was held up by the computer sleeping.
+  const times = [...test.log.map((press) => Math.min(press.at, end)), end]
   const cut = times.reduce((sum, at, i) => sum + Math.max(0, at - (times[i - 1] ?? 0) - MAX_PAUSE_SECONDS * 1000), 0)
   return cut ? Math.round((testSeconds(test) - cut / 1000) * 100) / 100 : testSeconds(test)
 }

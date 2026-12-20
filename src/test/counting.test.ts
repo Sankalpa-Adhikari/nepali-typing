@@ -70,6 +70,11 @@ describe('daily time', () => {
       expect(daily(mode, [0, 30, 60, 62], 62)).toBe(22)
   })
 
+  it('ignores when a key came after the end, as it can when the computer wakes up', () => {
+    expect(daily('time', [0, 9, 18, 27, 3600], 30)).toBe(30)
+    expect(daily('time', [0, 15, 3600, 3601], 30)).toBe(20)
+  })
+
   it('shortens a pause before the end', () => {
     expect(daily('words', [0, 5], 65)).toBe(15)
   })
