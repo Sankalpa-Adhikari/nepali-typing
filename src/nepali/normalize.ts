@@ -25,6 +25,13 @@ const rules: Rule[] = [
 /** Zero-width spaces, direction marks and soft hyphens: invisible leftovers of copying. */
 const invisible = /[\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060\ufeff]/g
 
+/**
+ * Drops the joiners that nobody could type right. At the end of a word they can't be seen,
+ * so the space after it would count as wrong; and one does the work of several in a row.
+ */
+export const tidyJoiners = (text: string) =>
+  text.replace(/[\u200c\u200d]+(?=\s|$)/g, '').replace(/([\u200c\u200d])[\u200c\u200d]+/g, '$1')
+
 /** Makes pasted text typeable where that doesn't change what it says, and lists what was replaced. */
 export function normalizeNepali(text: string): { text: string; changes: string[] } {
   const changes = new Set<string>()
@@ -34,5 +41,5 @@ export function normalizeNepali(text: string): { text: string; changes: string[]
     if (next !== result) changes.add(label)
     result = next
   }
-  return { text: result, changes: [...changes] }
+  return { text: tidyJoiners(result), changes: [...changes] }
 }

@@ -127,6 +127,56 @@ describe('the words of a run', () => {
   })
 })
 
+describe('joiners at the end of a word', () => {
+  // Nobody can see them, so the space after the word would count as wrong.
+  const text = { ...long, text: 'छन्\u200c \u200c गर्\u200dयो ठीक\u200d', partSize: 0 as const }
+  const clean = ['छन्', 'गर्\u200dयो', 'ठीक']
+
+  it('are gone from a text saved by an older version', async () => {
+    put('texts', [text])
+    const app = await open()
+    expect(app.textsStore.get()[0]?.text.split(/\s+/)).toEqual(clean)
+    expect(app.openRun(search('custom', 'ta'))?.words()).toEqual(clean)
+  })
+
+  it('can go without losing the place in a text, or skipping any of it', async () => {
+    const words = long.text.split(' ')
+    // A word of nothing else goes, so the words after it move up.
+    const alone = words.with(10, '\u200c').join(' ')
+    // A sentence end that a joiner hid moves the start of the next part, here past the place.
+    const ending = words.with(51, 'हो।\u200c').join(' ')
+    put('texts', [
+      { ...long, id: 'alone', text: alone, position: 70 },
+      { ...long, id: 'ending', text: ending, position: 50 },
+      { ...long, id: 'whole', text: alone, partSize: 0, position: 70 },
+    ])
+    const app = await open()
+    expect(app.textsStore.get().map((t) => t.position)).toEqual([69, 50, 69])
+    expect(app.openRun(search('custom', 'alone'))?.text?.number).toBe(2)
+    expect(app.openRun(search('custom', 'ending'))?.text?.number).toBe(1)
+  })
+
+  it('leave no text at all if there was nothing else', async () => {
+    put('custom-text', '\u200c')
+    const app = await open()
+    expect(app.textsStore.get()).toEqual([])
+    expect(app.openRun(search('custom'))).toBeUndefined()
+    const result = complete(app.openRun(search('words', 10)))
+    app.resultsStore.set([{ ...result, words: [{ word: '\u200c', typed: '', misses: 0, wpm: 0 }] }])
+    expect(app.openRun({ ...search('words', 10), repeat: result.id })).toMatchObject({ repeated: false })
+  })
+
+  it('are gone from the words of older results', async () => {
+    const app = await open()
+    const result = complete(app.openRun(search('words', 10)))
+    const words = text.text.split(' ').map((word) => ({ word, typed: word, misses: 0, wpm: 30 }))
+    app.resultsStore.set([{ ...result, words }])
+    expect(app.openRun({ ...search('words', 10), repeat: result.id })?.words()).toEqual(clean)
+    app.practiceWordsStore.set([{ word: 'छन्\u200c', weight: 3 }])
+    expect(app.openRun(search('practice', 'missed'))?.words()).toContain('छन्')
+  })
+})
+
 describe('finishing a run', () => {
   it('moves the text on, but not the run', async () => {
     const app = await open()

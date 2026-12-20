@@ -1,5 +1,6 @@
 import { randomWords } from '../nepali/generate'
 import { lessonText } from '../nepali/lessons'
+import { tidyJoiners } from '../nepali/normalize'
 import { quotes } from '../nepali/quotes'
 import { keyStatsStore, practiceWordsStore } from '../storage/practice'
 import { earlierSpeeds, findResult, type Result, saveResult, type TypedText } from '../storage/results'
@@ -41,7 +42,7 @@ export type Run = {
 export function openRun(search: TestSearch): Run | undefined {
   // Without the result, or the words that older ones no longer have, it's an ordinary test.
   const earlier = search.repeat ? findResult(search.repeat) : undefined
-  if (earlier?.words?.length) return repeatRun(earlier, earlier.words)
+  if (earlier?.words?.some(({ word }) => tidyJoiners(word))) return repeatRun(earlier, earlier.words)
 
   const config = resolve(search)
   if (config.mode !== 'custom') return createRun(config, wordSource(config))
@@ -79,7 +80,8 @@ function createRun(config: TestConfig, words: () => string[], { text, repeated =
     rule,
     pace,
     noPaceYet: race && follow !== 'off' && pace === undefined,
-    words,
+    // Words from older results can still have joiners that nobody could type.
+    words: () => words().map(tidyJoiners).filter(Boolean),
     // A faster repeat of a timed test runs out of old words, and goes on with new ones.
     moreWords: () => randomWords(BATCH, config),
     finish(test) {

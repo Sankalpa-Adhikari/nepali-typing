@@ -54,6 +54,11 @@ test('an English keyboard types the Romanized layout', async ({ page }) => {
     for (const char of word) await page.keyboard.press(keys[char] ?? char)
   }
   await expect(page.getByText(/^Lesson passed/)).toBeVisible()
+
+  // A worse attempt doesn't undo it.
+  await page.getByRole('link', { name: 'Repeat lesson' }).click()
+  await typeTest(page, (word, i) => (i < words.length - 1 ? `${word}ह` : word))
+  await expect(page.getByText("Below 90% this time. You've already passed this lesson.")).toBeVisible()
 })
 
 test('typing hides everything else until the mouse moves', async ({ page }) => {

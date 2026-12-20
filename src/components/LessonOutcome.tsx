@@ -9,8 +9,16 @@ import { focusOnMount } from './focus-on-mount'
 
 /** Whether a lesson was passed, and where to go from there. */
 export function LessonOutcome({ lessonId, accuracy }: { lessonId: string; accuracy: number }) {
-  const next = nextLesson(useStore(lessonsStore), lessonId)
+  const progress = useStore(lessonsStore)
+  const next = nextLesson(progress, lessonId)
   const passed = isPassed({ accuracy })
+  const verdict = passed
+    ? next
+      ? `Lesson passed. Next: ${next.title}.`
+      : 'Lesson passed. You have now passed them all: you know the whole layout.'
+    : isPassed(progress[lessonId])
+      ? `Below ${PASS_ACCURACY}% this time. You've already passed this lesson.`
+      : `Not passed yet. Reach ${PASS_ACCURACY}% accuracy; slow down if you need to, as speed doesn't count here.`
   const again = (
     <Link
       to="/"
@@ -24,11 +32,7 @@ export function LessonOutcome({ lessonId, accuracy }: { lessonId: string; accura
   return (
     <div>
       <p role="status" {...stylex.props(styles.verdict)}>
-        {!passed
-          ? `Not passed yet. Reach ${PASS_ACCURACY}% accuracy; slow down if you need to, as speed doesn't count here.`
-          : next
-            ? `Lesson passed. Next: ${next.title}.`
-            : 'Lesson passed. You have now passed them all: you know the whole layout.'}
+        {verdict}
       </p>
       <div {...stylex.props(styles.actions)}>
         {!passed && again}
