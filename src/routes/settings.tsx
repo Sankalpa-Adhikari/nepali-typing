@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { createFileRoute } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { BackupSection } from '../components/BackupSection'
 import { useAppForm } from '../components/form'
 import { Button, PageTitle } from '../components/ui'
@@ -41,6 +42,21 @@ function SettingsPage() {
       },
     },
   })
+
+  // Another tab may change the settings too. Without this, the next change here would write
+  // the old ones back. Only what changed is taken over, so a half-typed number stays.
+  useEffect(() => {
+    let before = toForm(settingsStore.get())
+    return settingsStore.subscribe(() => {
+      const now = toForm(settingsStore.get())
+      for (const name of Object.keys(now) as (keyof typeof now)[]) {
+        if (now[name] !== before[name] && now[name] !== form.getFieldValue(name)) {
+          form.setFieldValue(name, now[name], { dontRunListeners: true })
+        }
+      }
+      before = now
+    })
+  }, [form])
 
   return (
     <>
