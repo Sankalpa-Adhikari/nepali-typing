@@ -11,6 +11,7 @@ import { describeResult, findResult, personalBests, resultsStore } from '../stor
 import { useStore } from '../storage/store'
 import { textsStore } from '../storage/texts'
 import { currentPart } from '../test/texts'
+import { wasKept } from '../test/run'
 import { toSearch, usesWords } from '../test/config'
 import { kindOf, notCountedNotes } from '../test/counting'
 import { colors, font, media, radius, space } from '../tokens.stylex'
@@ -40,7 +41,9 @@ export const Route = createFileRoute('/results/$resultId')({
 function ResultPage() {
   const { result, best } = Route.useLoaderData()
   const { characters, samples } = result
-  const custom = useStore(textsStore).find((t) => t.id === result.config.amount)
+  const texts = useStore(textsStore)
+  const custom = texts.find((t) => t.id === result.config.amount)
+  const textGone = result.config.mode === 'custom' && !custom
   const part = custom && currentPart(custom)
   const next =
     result.config.mode === 'practice'
@@ -72,6 +75,12 @@ function ResultPage() {
         )}
       </div>
       {result.config.mode === 'lesson' && <LessonOutcome lessonId={result.config.amount} accuracy={result.accuracy} />}
+      {!wasKept(result.id) && (
+        <p role="alert" {...stylex.props(styles.notCounted)}>
+          The browser's storage is full or blocked, so this will be lost when you close the page.
+          {texts.length > 0 && ' Deleting a custom text can make room.'}
+        </p>
+      )}
       {result.notCounted && (
         <p {...stylex.props(styles.notCounted, !notCountedNotes[result.notCounted].warning && styles.practice)}>
           {notCountedNotes[result.notCounted].text}
@@ -113,7 +122,8 @@ function ResultPage() {
         <div {...stylex.props(styles.actions)}>
           <Link
             to="/"
-            search={toSearch(result.config)}
+            // Without its text, the usual test rather than some other text.
+            search={textGone ? {} : toSearch(result.config)}
             ref={focusOnMount}
             {...stylex.props(buttonStyles.base, buttonStyles.primary)}
           >

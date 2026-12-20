@@ -47,8 +47,9 @@ export function saveText(text: CustomText): boolean {
   return kept
 }
 
-export function updateText(id: string, change: Partial<CustomText>) {
-  textsStore.set(textsStore.get().map((t) => (t.id === id ? { ...t, ...change } : t)))
+/** False if the browser couldn't keep it. */
+export function updateText(id: string, change: Partial<CustomText>): boolean {
+  return textsStore.set(textsStore.get().map((t) => (t.id === id ? { ...t, ...change } : t)))
 }
 
 export const deleteText = (id: string) => textsStore.set(textsStore.get().filter((t) => t.id !== id))

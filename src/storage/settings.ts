@@ -1,4 +1,4 @@
-import { defaultConfig, parseConfig } from '../test/config'
+import { defaultConfig, canBeUsual, parseConfig } from '../test/config'
 import { type MistakeRule, mistakeRules } from '../test/engine'
 import { isPaceWpm, type Pace, paces } from '../test/pace'
 import { createStore, isRecord } from './store'
@@ -57,4 +57,7 @@ export const settingsStore = createStore<Settings>('settings', (raw) => {
 })
 
 /** The kind of test taken last, used when the URL doesn't name one. */
-export const configStore = createStore('config', (raw) => parseConfig(raw) ?? defaultConfig)
+export const configStore = createStore('config', (raw) => {
+  const config = parseConfig(raw)
+  return config && canBeUsual(config) ? config : defaultConfig
+})

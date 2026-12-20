@@ -84,6 +84,19 @@ test('a backup brings the history to another browser', async ({ page, browser })
   await other.context().close()
 })
 
+test('a backup that has practice as the usual test still opens one', async ({ page }) => {
+  const config = { mode: 'practice', amount: 'missed', punctuation: false, numbers: false, level: 'common' }
+  const backup = JSON.stringify({ app: 'nepali-typing', version: 1, results: [], config })
+  await page.goto('/settings')
+  await page
+    .getByLabel('Backup file')
+    .setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(backup) })
+  await page.getByRole('dialog').getByRole('button', { name: 'Import' }).click()
+  await expect(page.getByText(/^Imported/)).toBeVisible()
+  await page.goto('/')
+  expect((await shownWords(page)).length).toBeGreaterThan(10)
+})
+
 test('a page that fails to load shows the error screen', async ({ page }) => {
   // As when a new version is put online and the old files are gone.
   await page.route(/assets\/settings-.*\.js/, (route) => route.abort())
