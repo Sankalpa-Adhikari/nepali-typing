@@ -71,17 +71,14 @@ export function positionAfterEdit(old: CustomText, text: string): number {
 }
 
 /**
- * A text from before joiners were tidied, without those that nobody could type. Words of
- * nothing else are gone and parts may start elsewhere, so it goes on from the nearest start.
+ * A text from before joiners were tidied, without those that nobody could type. The place
+ * stays at the same word, though its number changes if words of nothing else were before it.
  */
 export function tidyText(old: CustomText): CustomText {
   const text = tidyJoiners(old.text)
   if (text === old.text) return old
-  const before = wordCount(tidyJoiners(toWords(old.text).slice(0, old.position).join(' ')))
-  const position = partStarts(toWords(text), old.partSize).reduce((a, b) =>
-    Math.abs(b - before) < Math.abs(a - before) ? b : a,
-  )
-  return { ...old, text, position }
+  const before = toWords(old.text).slice(0, old.position)
+  return { ...old, text, position: before.filter((word) => tidyJoiners(word)).length }
 }
 
 /** A name for a text without one: its first words. */

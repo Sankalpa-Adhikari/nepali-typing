@@ -139,21 +139,21 @@ describe('joiners at the end of a word', () => {
     expect(app.openRun(search('custom', 'ta'))?.words()).toEqual(clean)
   })
 
-  it('can go without losing the place in a text', async () => {
+  it('can go without losing the place in a text, or skipping any of it', async () => {
     const words = long.text.split(' ')
     // A word of nothing else goes, so the words after it move up.
     const alone = words.with(10, '\u200c').join(' ')
-    // A sentence end that a joiner hid moves the start of the next part.
+    // A sentence end that a joiner hid moves the start of the next part, here past the place.
     const ending = words.with(51, 'हो।\u200c').join(' ')
     put('texts', [
-      { ...long, id: 'alone', text: alone, position: 50 },
+      { ...long, id: 'alone', text: alone, position: 70 },
       { ...long, id: 'ending', text: ending, position: 50 },
-      { ...long, id: 'start', text: ending },
+      { ...long, id: 'whole', text: alone, partSize: 0, position: 70 },
     ])
     const app = await open()
-    const part = (id: string) => app.openRun(search('custom', id))?.text?.number
-    expect([part('alone'), part('ending'), part('start')]).toEqual([2, 2, 1])
-    expect(app.openRun(search('custom', 'ending'))?.words()[0]).toBe(words[52])
+    expect(app.textsStore.get().map((t) => t.position)).toEqual([69, 50, 69])
+    expect(app.openRun(search('custom', 'alone'))?.text?.number).toBe(2)
+    expect(app.openRun(search('custom', 'ending'))?.text?.number).toBe(1)
   })
 
   it('leave no text at all if there was nothing else', async () => {
