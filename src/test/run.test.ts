@@ -127,6 +127,29 @@ describe('the words of a run', () => {
   })
 })
 
+describe('joiners at the end of a word', () => {
+  // Nobody can see them, so the space after the word would count as wrong.
+  const text = { ...long, text: 'छन्\u200c \u200c गर्\u200dयो ठीक\u200d', partSize: 0 as const }
+  const clean = ['छन्', 'गर्\u200dयो', 'ठीक']
+
+  it('are gone from a text saved by an older version', async () => {
+    put('texts', [text])
+    const app = await open()
+    expect(app.textsStore.get()[0]?.text.split(/\s+/)).toEqual(clean)
+    expect(app.openRun(search('custom', 'ta'))?.words()).toEqual(clean)
+  })
+
+  it('are gone from the words of older results', async () => {
+    const app = await open()
+    const result = complete(app.openRun(search('words', 10)))
+    const words = text.text.split(' ').map((word) => ({ word, typed: word, misses: 0, wpm: 30 }))
+    app.resultsStore.set([{ ...result, words }])
+    expect(app.openRun({ ...search('words', 10), repeat: result.id })?.words()).toEqual(clean)
+    app.practiceWordsStore.set([{ word: 'छन्\u200c', weight: 3 }])
+    expect(app.openRun(search('practice', 'missed'))?.words()).toContain('छन्')
+  })
+})
+
 describe('finishing a run', () => {
   it('moves the text on, but not the run', async () => {
     const app = await open()

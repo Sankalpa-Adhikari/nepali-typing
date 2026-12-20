@@ -141,6 +141,9 @@ describe('normalizeNepali', () => {
     ['ग\u0931\u094dयो', 'गर्\u200dयो'],
     ['ग\u0930\u093c\u094dयो', 'गर्\u200dयो'],
     ['नेपाल\u200b\ufeff', 'नेपाल'],
+    ['छन्\u200c र\u0941पमान्\u200d\u200c\nठीक\u200c', 'छन् रुपमान्\nठीक'],
+    ['गर्\u200d\u200dयो', 'गर्\u200dयो'],
+    ['क \u200c ख', 'क  ख'],
   ])('%s', (from, to) => {
     expect(normalizeNepali(from).text).toBe(to)
     expect(untypeable(to)).toEqual([])

@@ -1,3 +1,4 @@
+import { tidyJoiners } from '../nepali/normalize'
 import { type CustomText, nameFrom, partSizes, pickText } from '../test/texts'
 import { createStore, isRecord } from './store'
 import { at } from '../util'
@@ -18,12 +19,13 @@ export const textsStore = createStore<CustomText[]>('texts', (raw) =>
             typeof t.id === 'string' &&
             typeof t.name === 'string' &&
             typeof t.text === 'string' &&
-            t.text.trim() !== '',
+            tidyJoiners(t.text).trim() !== '',
         )
         .map((t) => ({
           id: t.id,
           name: t.name,
-          text: t.text,
+          // Older versions saved them.
+          text: tidyJoiners(t.text),
           partSize: partSizes.find((s) => s === t.partSize) ?? 0,
           position: Number.isInteger(t.position) && t.position > 0 ? t.position : 0,
           usedAt: Number.isFinite(t.usedAt) ? t.usedAt : 0,
