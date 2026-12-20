@@ -94,6 +94,47 @@ test('typing hides everything else until the mouse moves', async ({ page }) => {
   await expect(header).toHaveCSS('opacity', '1')
 })
 
+test('settings changed in another tab show up, and are not overwritten', async ({ page, context }) => {
+  const toggle = (tab: Page, name: string) => tab.getByRole('switch', { name })
+  const pace = page.getByLabel('Pace in WPM')
+  await page.goto('/settings')
+  await page.getByText('Set speed').click()
+  // Half-typed, so not saved.
+  await pace.fill('1')
+  const other = await context.newPage()
+  await other.goto('/settings')
+
+  await toggle(other, 'Live speed').click()
+  await expect(toggle(page, 'Live speed')).not.toBeChecked()
+  await expect(pace).toHaveValue('1')
+  await other.getByLabel('Pace in WPM').fill('45')
+  await expect(pace).toHaveValue('45')
+  await expect(page.getByRole('alert')).toBeHidden()
+
+  await toggle(page, 'Smooth caret').click()
+  await expect(toggle(other, 'Smooth caret')).not.toBeChecked()
+  for (const tab of [page, other]) {
+    await tab.reload()
+    await expect(toggle(tab, 'Live speed')).not.toBeChecked()
+    await expect(toggle(tab, 'Smooth caret')).not.toBeChecked()
+    await expect(tab.getByLabel('Pace in WPM')).toHaveValue('45')
+  }
+})
+
+test('the pace can be edited from its first digit', async ({ page }) => {
+  await page.goto('/settings')
+  await page.getByText('Set speed').click()
+  const pace = page.getByLabel('Pace in WPM')
+  await pace.fill('105')
+  await pace.press('Home')
+  await pace.press('Delete')
+  await expect(pace).toHaveValue('05')
+  await pace.press('2')
+  await expect(pace).toHaveValue('205')
+  await page.reload()
+  await expect(pace).toHaveValue('205')
+})
+
 test('a backup brings the history to another browser', async ({ page, browser }) => {
   await page.goto('/?mode=words&amount=10')
   await typeTest(page)

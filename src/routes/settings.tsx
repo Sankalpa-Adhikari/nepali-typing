@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { createFileRoute } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
 import { BackupSection } from '../components/BackupSection'
 import { useAppForm } from '../components/form'
 import { Button, PageTitle } from '../components/ui'
@@ -30,6 +31,8 @@ const paceOptions: { value: Pace; label: string }[] = [
 const toForm = (settings: Settings) => ({ ...settings, paceWpm: String(settings.paceWpm) })
 
 function SettingsPage() {
+  /** True while this form saves, which must not change what's being typed: "05" would become "5". */
+  const saving = useRef(false)
   const form = useAppForm({
     defaultValues: toForm(settingsStore.get()),
     listeners: {
@@ -37,10 +40,27 @@ function SettingsPage() {
         const { paceWpm, ...values } = formApi.state.values
         // Half-typed numbers aren't saved.
         const wpm = isPaceWpm(Number(paceWpm)) ? Number(paceWpm) : settingsStore.get().paceWpm
+        saving.current = true
         settingsStore.set({ ...values, paceWpm: wpm })
+        saving.current = false
       },
     },
   })
+
+  // Another tab may change the settings too. Without this, the next change here would write
+  // the old ones back. Only what changed is taken over, so a half-typed number stays.
+  useEffect(() => {
+    let before = toForm(settingsStore.get())
+    return settingsStore.subscribe(() => {
+      const now = toForm(settingsStore.get())
+      for (const name of Object.keys(now) as (keyof typeof now)[]) {
+        if (!saving.current && now[name] !== before[name]) {
+          form.setFieldValue(name, now[name], { dontRunListeners: true })
+        }
+      }
+      before = now
+    })
+  }, [form])
 
   return (
     <>
