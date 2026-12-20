@@ -1,4 +1,5 @@
 import type { KeyStat, KeyStats } from '../test/keys'
+import { beats, type LessonProgress } from '../test/lesson-progress'
 import type { PracticeWord } from '../test/review'
 import { createStore, isRecord } from './store'
 
@@ -26,9 +27,6 @@ export const practiceWordsStore = createStore<PracticeWord[]>('practice', (raw) 
     : [],
 )
 
-/** The best result of each lesson taken, by lesson id. */
-export type LessonProgress = Record<string, { accuracy: number; wpm: number }>
-
 export const lessonsStore = createStore<LessonProgress>('lessons', (raw) =>
   isRecord(raw)
     ? (Object.fromEntries(
@@ -37,9 +35,9 @@ export const lessonsStore = createStore<LessonProgress>('lessons', (raw) =>
     : {},
 )
 
-/** Accuracy comes first in a lesson; speed only decides between equals. False if the browser couldn't keep it. */
+/** Keeps an attempt at a lesson if it's the best one. False if the browser couldn't keep it. */
 export function recordLesson(id: string, accuracy: number, wpm: number): boolean {
-  const old = lessonsStore.get()[id]
-  const better = !old || accuracy > old.accuracy || (accuracy === old.accuracy && wpm > old.wpm)
-  return !better || lessonsStore.set({ ...lessonsStore.get(), [id]: { accuracy, wpm } })
+  const progress = lessonsStore.get()
+  const attempt = { accuracy, wpm }
+  return !beats(attempt, progress[id]) || lessonsStore.set({ ...progress, [id]: attempt })
 }

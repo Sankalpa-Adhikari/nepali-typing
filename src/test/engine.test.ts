@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { makeConfig, parseConfig, toSearch } from './config'
 import { createTest, nextChar, reduce, type TestState } from './engine'
 import { createQueue } from './queue'
-import { computeStats, consistency } from './stats'
+import { computeStats, consistency, shownAccuracy } from './stats'
 
 /** Types text one character per `step` ms; ' ' is space and '<' is Backspace. */
 function type(state: TestState, text: string, { start = 0, step = 100 } = {}): TestState {
@@ -144,6 +144,12 @@ describe('stats', () => {
     }
     expect(run(1500)).toEqual([expect.anything(), { wpm: expect.closeTo(48), raw: 24, errors: 0 }])
     expect(run(1200)).toHaveLength(1)
+  })
+
+  it('shows accuracy rounded down, so that 90% is a pass and 100% has no mistakes', () => {
+    expect([89.5, 89.99, 90, 99.96, 100].map(shownAccuracy)).toEqual([89, 89, 90, 99, 100])
+    // An average that is a hair off.
+    expect(shownAccuracy(89.99999999999999)).toBe(90)
   })
 
   it('rates steadiness', () => {

@@ -20,6 +20,12 @@ const round = (n: number) => Math.round(n * 100) / 100
 export const testSeconds = ({ startedAt, endedAt }: Pick<TestState, 'startedAt' | 'endedAt'>) =>
   round((endedAt - startedAt) / 1000)
 
+/**
+ * Accuracy as a whole percent, rounded down: nearly passing a lesson must not look like
+ * passing it, nor 100% hide a mistake.
+ */
+export const shownAccuracy = (accuracy: number) => Math.floor(round(accuracy))
+
 export function computeStats(state: TestState): Stats {
   const ms = state.endedAt - state.startedAt
   const total = state.presses.correct + state.presses.wrong

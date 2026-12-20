@@ -12,6 +12,7 @@ import { useStore } from '../storage/store'
 import { textsStore } from '../storage/texts'
 import { currentPart } from '../test/texts'
 import { wasKept } from '../test/run'
+import { shownAccuracy } from '../test/stats'
 import { toSearch, usesWords } from '../test/config'
 import { kindOf, notCountedNotes } from '../test/counting'
 import { colors, font, media, radius, space } from '../tokens.stylex'
@@ -89,7 +90,7 @@ function ResultPage() {
       <div {...stylex.props(styles.overview)}>
         <dl {...stylex.props(styles.main)}>
           <Stat hero label="WPM" value={String(Math.round(result.wpm))} />
-          <Stat hero label="Accuracy" value={`${Math.round(result.accuracy)}%`} />
+          <Stat hero label="Accuracy" value={`${shownAccuracy(result.accuracy)}%`} />
         </dl>
         <LineChart
           label="Typing speed through the test"

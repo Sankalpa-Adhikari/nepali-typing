@@ -27,3 +27,7 @@ _Avoid_: Activity, usage
 **Run**:
 One test as it was set up when opened: what it's made of, the part of a custom text, the pace, and what it repeats. It stays fixed until the typist leaves it, and restarting stays within the same run.
 _Avoid_: Session, attempt
+
+**Passed lesson**:
+A lesson with at least one attempt at 90% accuracy or more, whatever the speed. A worse attempt later doesn't undo it.
+_Avoid_: Completed lesson, finished lesson

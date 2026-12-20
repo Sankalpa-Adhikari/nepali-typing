@@ -1,15 +1,16 @@
 import * as stylex from '@stylexjs/stylex'
 import { Link } from '@tanstack/react-router'
-import { lessons, PASS_ACCURACY } from '../nepali/lessons'
-import { findLesson } from '../test/config'
+import { lessonsStore } from '../storage/practice'
+import { useStore } from '../storage/store'
+import { isPassed, nextLesson, PASS_ACCURACY } from '../test/lesson-progress'
 import { colors, font, space } from '../tokens.stylex'
 import { buttonStyles } from './button-styles'
 import { focusOnMount } from './focus-on-mount'
 
 /** Whether a lesson was passed, and where to go from there. */
 export function LessonOutcome({ lessonId, accuracy }: { lessonId: string; accuracy: number }) {
-  const next = lessons[lessons.indexOf(findLesson(lessonId)) + 1]
-  const passed = accuracy >= PASS_ACCURACY
+  const next = nextLesson(useStore(lessonsStore), lessonId)
+  const passed = isPassed({ accuracy })
   const again = (
     <Link
       to="/"
@@ -27,7 +28,7 @@ export function LessonOutcome({ lessonId, accuracy }: { lessonId: string; accura
           ? `Not passed yet. Reach ${PASS_ACCURACY}% accuracy; slow down if you need to, as speed doesn't count here.`
           : next
             ? `Lesson passed. Next: ${next.title}.`
-            : 'Lesson passed. That was the last one: you now know the whole layout.'}
+            : 'Lesson passed. You have now passed them all: you know the whole layout.'}
       </p>
       <div {...stylex.props(styles.actions)}>
         {!passed && again}
