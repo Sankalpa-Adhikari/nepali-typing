@@ -4,6 +4,7 @@ import { quotes } from '../nepali/quotes'
 import { keyStatsStore, practiceWordsStore } from '../storage/practice'
 import { earlierSpeeds, findResult, type Result, saveResult, type TypedText } from '../storage/results'
 import { configStore, settingsStore } from '../storage/settings'
+import { allKept } from '../storage/store'
 import { findText, textsStore, updateText } from '../storage/texts'
 import { canBeUsual, defaultConfig, findLesson, parseConfig, type TestConfig, type TestSearch } from './config'
 import { canRace } from './counting'
@@ -84,7 +85,8 @@ function createRun(config: TestConfig, words: () => string[], { text, repeated =
     finish(test) {
       const { result, textMovesOn, kept } = saveResult(config, test, { repeated, text })
       const moved = textMovesOn && moveOn ? moveOn() : true
-      notKept = kept && moved ? undefined : result.id
+      if (allKept()) notKept.clear()
+      else if (!kept || !moved) notKept.add(result.id)
       return result
     },
   }
@@ -127,8 +129,8 @@ export function chooseUsualTest(config: TestConfig) {
   configStore.set(config)
 }
 
-/** The result finished last, if the browser couldn't keep all of it. */
-let notKept: string | undefined
+/** The results that the browser couldn't keep all of when they were finished. */
+const notKept = new Set<string>()
 
 /** False if what came of this result is lost when the page closes, because the browser had no room. */
-export const wasKept = (resultId: string) => resultId !== notKept
+export const wasKept = (resultId: string) => allKept() || !notKept.has(resultId)

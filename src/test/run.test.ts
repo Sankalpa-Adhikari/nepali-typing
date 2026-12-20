@@ -224,6 +224,29 @@ describe('when the browser has no room', () => {
     expect(app.wasKept(lost.id)).toBe(true)
   })
 
+  it('goes on saying so while it is still not saved, and saves it once a deleted text makes room', async () => {
+    const app = await open()
+    app.textsStore.set([long])
+    const real = localStorage
+    vi.stubGlobal('localStorage', {
+      setItem: (key: string, value: string) => {
+        const full = real.getItem(`${KEY}texts`) !== '[]'
+        if (full && key.endsWith(':results')) throw new DOMException('full', 'QuotaExceededError')
+        real.setItem(key, value)
+      },
+    })
+    const first = complete(app.openRun(search('words', 10)))
+    const second = complete(app.openRun(search('words', 10)))
+    // An uncounted test doesn't touch the results, so all of its own is kept.
+    const repeat = complete(app.openRun({ ...search('words', 10), repeat: first.id }))
+    expect([first, second, repeat].map((r) => app.wasKept(r.id))).toEqual([false, false, true])
+    expect(real.getItem(`${KEY}results`)).toBeNull()
+
+    app.deleteText('ta')
+    expect([first, second].map((r) => app.wasKept(r.id))).toEqual([true, true])
+    expect(JSON.parse(real.getItem(`${KEY}results`)!).map((r: { id: string }) => r.id)).toEqual([first.id, second.id])
+  })
+
   it('notices when only the place in a text was lost', async () => {
     const app = await open()
     app.textsStore.set([long])
