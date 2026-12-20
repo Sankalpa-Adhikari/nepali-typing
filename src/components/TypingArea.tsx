@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex'
 import { MousePointerClick } from 'lucide-react'
 import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { charForKey, charForText, isDevanagari, isWrongShift, shiftSide } from '../nepali/layout'
 import type { Settings } from '../storage/settings'
 import type { TestState } from '../test/engine'
+import { bringsFocusBack, createKeyReader, readText } from '../test/key-reader'
 import { colors, font, media, radius } from '../tokens.stylex'
 import { caretPosition } from './caret-position'
 import { PaceCaret } from './PaceCaret'
@@ -30,8 +30,7 @@ const LINES = 3
 
 export function TypingArea({ state, settings, pace, inputRef, onPress, onBackspace, onRestart }: Props) {
   const [focused, setFocused] = useState(false)
-  /** Which Shift keys are down, by their code. */
-  const shifts = useRef(new Set<string>())
+  const [keys] = useState(createKeyReader)
   const [wrongShift, setWrongShift] = useState<'left' | 'right'>()
   const wordsRef = useRef<HTMLDivElement>(null)
   const fontSize = SIZES[settings.fontSize]
@@ -43,8 +42,7 @@ export function TypingArea({ state, settings, pace, inputRef, onPress, onBackspa
   useEffect(() => {
     if (focused) return
     const onKey = (event: globalThis.KeyboardEvent) => {
-      const plain = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey
-      if (!plain || document.activeElement !== document.body) return
+      if (!bringsFocusBack(event) || document.activeElement !== document.body) return
       event.preventDefault()
       inputRef.current?.focus()
     }
@@ -53,31 +51,23 @@ export function TypingArea({ state, settings, pace, inputRef, onPress, onBackspa
   }, [focused, inputRef])
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === 'Shift') shifts.current.add(event.code)
-    // A Shift released while another window had the focus.
-    else if (!event.shiftKey) shifts.current.clear()
-    if (event.key === 'Escape') return onRestart()
-    if (event.key === 'Backspace') {
-      event.preventDefault()
-      return onBackspace(event.ctrlKey || event.altKey || event.metaKey)
-    }
-    if (event.ctrlKey || event.metaKey || event.altKey) return
-    // An input method or touch keyboard is at work: its text arrives in takeText().
-    if (event.nativeEvent.isComposing || event.key === 'Process' || event.key === 'Unidentified') return
-    if (event.key === 'Enter') return event.preventDefault()
-    const char = event.key === ' ' ? ' ' : isDevanagari(event.key) ? event.key : charForKey(event.code, event.shiftKey)
-    if (char === undefined) return
+    const meaning = keys.down(event, {
+      composing: event.nativeEvent.isComposing,
+      oppositeShift: settings.oppositeShift,
+    })
+    if (meaning.type === 'leave') return
+    if (meaning.type === 'restart') return onRestart()
     event.preventDefault()
-    if (event.repeat) return
-    const refused = settings.oppositeShift && char !== ' ' && isWrongShift(event.code, shifts.current)
-    setWrongShift(refused ? shiftSide(event.code) : undefined)
-    if (!refused) onPress(char)
+    if (meaning.type === 'backspace') return onBackspace(meaning.wholeWord)
+    if (meaning.type === 'ignore') return
+    setWrongShift(meaning.type === 'wrongShift' ? meaning.side : undefined)
+    if (meaning.type === 'press') onPress(meaning.char)
   }
 
   function takeText(input: HTMLTextAreaElement) {
     const text = input.value
     input.value = ''
-    for (const char of text) onPress(charForText(char))
+    for (const char of readText(text)) onPress(char)
   }
 
   return (
@@ -133,11 +123,11 @@ export function TypingArea({ state, settings, pace, inputRef, onPress, onBackspa
         onFocus={() => setFocused(true)}
         onBlur={() => {
           setFocused(false)
-          shifts.current.clear()
+          keys.lostFocus()
           setWrongShift(undefined)
         }}
         onKeyDown={onKeyDown}
-        onKeyUp={(event) => event.key === 'Shift' && shifts.current.delete(event.code)}
+        onKeyUp={(event) => keys.up(event)}
         onPaste={(event) => event.preventDefault()}
         onInput={(event) => {
           if (!(event.nativeEvent as InputEvent).isComposing) takeText(event.currentTarget)
