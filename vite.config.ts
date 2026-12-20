@@ -1,0 +1,38 @@
+import { unplugin as stylex } from '@stylexjs/unplugin'
+import { tanstackRouter } from '@tanstack/router-plugin/vite'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [
+    // Generates src/routeTree.gen.ts from src/routes and code-splits routes.
+    tanstackRouter({ target: 'react', autoCodeSplitting: true }),
+    // StyleX must run before the React plugin so it sees the original source.
+    stylex.vite(),
+    react(),
+    // Makes the app installable and keeps all of it in the browser, so it works offline.
+    VitePWA({
+      // A new version waits until it's accepted in <UpdateNotice>: reloading by itself could end a test.
+      registerType: 'prompt',
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,svg,png}'] },
+      manifest: {
+        name: 'Nepali typing test',
+        short_name: 'टाइपिङ',
+        description: 'A typing test for Nepali on the Romanized Unicode keyboard layout.',
+        lang: 'en',
+        start_url: '/',
+        display: 'standalone',
+        // The dark theme's background, shown while the app starts.
+        background_color: '#15181f',
+        theme_color: '#15181f',
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+    }),
+  ],
+})

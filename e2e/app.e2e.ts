@@ -1,0 +1,118 @@
+import { readFile } from 'node:fs/promises'
+import { expect, type Page, test } from '@playwright/test'
+
+const area = (page: Page) => page.getByRole('textbox', { name: 'Type the words shown here' })
+
+/** The words of the test on screen. The caret sits among them, but has no text. */
+async function shownWords(page: Page): Promise<string[]> {
+  await expect(area(page)).toBeFocused()
+  return page
+    .locator('div[lang=ne] > span')
+    .evaluateAll((all) => all.map((word) => word.textContent).filter((text) => text !== ''))
+}
+
+async function typeTest(page: Page, change = (word: string, _index: number) => word) {
+  const words = await shownWords(page)
+  for (const [i, word] of words.entries()) {
+    if (i > 0) await page.keyboard.press('Space')
+    for (const char of change(word, i)) await page.keyboard.insertText(char)
+  }
+  return words
+}
+
+test('a finished test shows its result, and is kept in the history', async ({ page }) => {
+  await page.goto('/?mode=words&amount=10')
+  expect(await typeTest(page)).toHaveLength(10)
+  await expect(page).toHaveURL(/\/results\//)
+  await expect(page.getByRole('heading', { name: 'Result: 10 words' })).toBeVisible()
+  await expect(page.getByText('100%').first()).toBeVisible()
+  await expect(page.getByText('New personal best')).toBeVisible()
+  await expect(page.getByText('No mistakes.')).toBeVisible()
+
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Result: 10 words' })).toBeVisible()
+  await page.getByRole('navigation').getByRole('link', { name: 'History' }).click()
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible()
+  await expect(page.getByText('Fastest')).toBeVisible()
+})
+
+test('a wrong word is listed, and can be practised', async ({ page }) => {
+  await page.goto('/?mode=words&amount=10')
+  const words = await typeTest(page, (word, i) => (i === 4 ? `${word}क` : word))
+  await expect(page.getByRole('cell', { name: `${words[4]}क`, exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /^Practise missed/ }).click()
+  await expect(page).toHaveURL(/mode=practice/)
+  expect(await shownWords(page)).toContain(words[4])
+})
+
+test('an English keyboard types the Romanized layout', async ({ page }) => {
+  await page.goto('/?mode=lesson&amount=first')
+  const keys: Record<string, string> = { क: 'k', न: 'n', म: 'm', 'ा': 'a' }
+  const words = await shownWords(page)
+  for (const [i, word] of words.entries()) {
+    if (i > 0) await page.keyboard.press('Space')
+    for (const char of word) await page.keyboard.press(keys[char])
+  }
+  await expect(page.getByText(/^Lesson passed/)).toBeVisible()
+})
+
+test('typing hides everything else until the mouse moves', async ({ page }) => {
+  await page.goto('/?mode=time&amount=30')
+  const header = page.getByRole('banner')
+  await area(page).press('k')
+  await expect(header).toHaveCSS('opacity', '0')
+  await page.mouse.move(200, 200)
+  await page.mouse.move(260, 260)
+  await expect(header).toHaveCSS('opacity', '1')
+})
+
+test('a backup brings the history to another browser', async ({ page, browser }) => {
+  await page.goto('/?mode=words&amount=10')
+  await typeTest(page)
+  await expect(page).toHaveURL(/\/results\//)
+  await page.goto('/settings')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export' }).click()
+  const file = await (await download).path()
+  expect(JSON.parse(await readFile(file, 'utf8')).results).toHaveLength(1)
+
+  const other = await (await browser.newContext()).newPage()
+  await other.goto('/settings')
+  await other.getByLabel('Backup file').setInputFiles(file)
+  await other.getByRole('dialog').getByRole('button', { name: 'Import' }).click()
+  await expect(other.getByText('Imported. 1 result added to your history.')).toBeVisible()
+  await other.context().close()
+})
+
+test('a page that fails to load shows the error screen', async ({ page }) => {
+  // As when a new version is put online and the old files are gone.
+  await page.route(/assets\/settings-.*\.js/, (route) => route.abort())
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Save a backup' }).click()
+  expect((await download).suggestedFilename()).toMatch(/^nepali-typing-.*\.json$/)
+
+  await page.unrouteAll()
+  await page.getByRole('button', { name: 'Reload' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+})
+
+test.describe('once visited', () => {
+  test.use({ serviceWorkers: 'allow' })
+
+  test('the app works offline, pages not opened before included', async ({ page, context }) => {
+    await page.goto('/')
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await context.setOffline(true)
+    await page.goto('/?mode=words&amount=10')
+    await typeTest(page)
+    await expect(page.getByRole('heading', { name: 'Result: 10 words' })).toBeVisible()
+    await page.goto('/history')
+    await expect(page.getByRole('heading', { name: 'History' })).toBeVisible()
+    await page.getByRole('link', { name: 'Keys' }).click()
+    await expect(page.getByRole('heading', { name: 'Your keys' })).toBeVisible()
+    expect(await page.evaluate(() => document.fonts.check('16px "Noto Sans Devanagari Variable"', 'क'))).toBe(true)
+  })
+})

@@ -1,0 +1,33 @@
+/* Plain global reset. Everything else is styled with StyleX.
+   In production the StyleX plugin appends its CSS to this file's output. */
+@import '@fontsource-variable/noto-sans-devanagari';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* Set by src/test/focus-mode.ts. Buttons and links have their own cursors, hence !important. */
+:root[data-focus-mode],
+:root[data-focus-mode] * {
+  cursor: none !important;
+}
