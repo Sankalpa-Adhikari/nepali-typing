@@ -71,7 +71,7 @@ History shows the time typed today, your streak of days in a row and a calendar 
 ## Where things are
 
 - `src/nepali/`: the keyboard layout, word list, quotes, and the code that splits Devanagari into drawable clusters
-- `src/test/`: the typing engine (a pure reducer), statistics, and test settings in the URL
+- `src/test/`: the typing engine (a pure reducer), what each key means, statistics, and test settings in the URL
 - `src/storage/`: results and settings in localStorage
 - `src/components/`, `src/routes/`: the interface
 - `e2e/`: browser tests; the unit tests are next to the code they test
