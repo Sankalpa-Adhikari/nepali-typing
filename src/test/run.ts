@@ -42,7 +42,7 @@ export type Run = {
 export function openRun(search: TestSearch): Run | undefined {
   // Without the result, or the words that older ones no longer have, it's an ordinary test.
   const earlier = search.repeat ? findResult(search.repeat) : undefined
-  if (earlier?.words?.length) return repeatRun(earlier, earlier.words)
+  if (earlier?.words?.some(({ word }) => tidyJoiners(word))) return repeatRun(earlier, earlier.words)
 
   const config = resolve(search)
   if (config.mode !== 'custom') return createRun(config, wordSource(config))

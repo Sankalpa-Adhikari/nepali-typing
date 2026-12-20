@@ -139,6 +139,33 @@ describe('joiners at the end of a word', () => {
     expect(app.openRun(search('custom', 'ta'))?.words()).toEqual(clean)
   })
 
+  it('can go without losing the place in a text', async () => {
+    const words = long.text.split(' ')
+    // A word of nothing else goes, so the words after it move up.
+    const alone = words.with(10, '\u200c').join(' ')
+    // A sentence end that a joiner hid moves the start of the next part.
+    const ending = words.with(51, 'हो।\u200c').join(' ')
+    put('texts', [
+      { ...long, id: 'alone', text: alone, position: 50 },
+      { ...long, id: 'ending', text: ending, position: 50 },
+      { ...long, id: 'start', text: ending },
+    ])
+    const app = await open()
+    const part = (id: string) => app.openRun(search('custom', id))?.text?.number
+    expect([part('alone'), part('ending'), part('start')]).toEqual([2, 2, 1])
+    expect(app.openRun(search('custom', 'ending'))?.words()[0]).toBe(words[52])
+  })
+
+  it('leave no text at all if there was nothing else', async () => {
+    put('custom-text', '\u200c')
+    const app = await open()
+    expect(app.textsStore.get()).toEqual([])
+    expect(app.openRun(search('custom'))).toBeUndefined()
+    const result = complete(app.openRun(search('words', 10)))
+    app.resultsStore.set([{ ...result, words: [{ word: '\u200c', typed: '', misses: 0, wpm: 0 }] }])
+    expect(app.openRun({ ...search('words', 10), repeat: result.id })).toMatchObject({ repeated: false })
+  })
+
   it('are gone from the words of older results', async () => {
     const app = await open()
     const result = complete(app.openRun(search('words', 10)))

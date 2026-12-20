@@ -1,5 +1,5 @@
 import { tidyJoiners } from '../nepali/normalize'
-import { type CustomText, nameFrom, partSizes, pickText } from '../test/texts'
+import { type CustomText, nameFrom, partSizes, pickText, tidyText } from '../test/texts'
 import { createStore, isRecord } from './store'
 import { at } from '../util'
 
@@ -7,8 +7,10 @@ import { at } from '../util'
 const oldTextStore = createStore('custom-text', (raw) => (typeof raw === 'string' ? raw : ''))
 
 /** Turns that text into one of several, with a fixed id so that it's only ever there once. */
-export const fromOldText = (text: string): CustomText[] =>
-  text.trim() ? [{ id: 'first', name: nameFrom(text), text, partSize: 0, position: 0, usedAt: 0 }] : []
+export function fromOldText(old: string): CustomText[] {
+  const text = tidyJoiners(old)
+  return text.trim() ? [{ id: 'first', name: nameFrom(text), text, partSize: 0, position: 0, usedAt: 0 }] : []
+}
 
 export const textsStore = createStore<CustomText[]>('texts', (raw) =>
   Array.isArray(raw)
@@ -24,12 +26,12 @@ export const textsStore = createStore<CustomText[]>('texts', (raw) =>
         .map((t) => ({
           id: t.id,
           name: t.name,
-          // Older versions saved them.
-          text: tidyJoiners(t.text),
+          text: t.text,
           partSize: partSizes.find((s) => s === t.partSize) ?? 0,
           position: Number.isInteger(t.position) && t.position > 0 ? t.position : 0,
           usedAt: Number.isFinite(t.usedAt) ? t.usedAt : 0,
         }))
+        .map(tidyText)
     : fromOldText(oldTextStore.get()),
 )
 

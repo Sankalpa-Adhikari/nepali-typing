@@ -1,3 +1,4 @@
+import { tidyJoiners } from '../nepali/normalize'
 import { at } from '../util'
 
 /** How many words a text is typed at a time; 0 is all of it. */
@@ -67,6 +68,20 @@ export function positionAfterEdit(old: CustomText, text: string): number {
   const before = toWords(old.text).slice(0, old.position)
   const words = toWords(text)
   return old.position < words.length && before.every((word, i) => word === words[i]) ? old.position : 0
+}
+
+/**
+ * A text from before joiners were tidied, without those that nobody could type. Words of
+ * nothing else are gone and parts may start elsewhere, so it goes on from the nearest start.
+ */
+export function tidyText(old: CustomText): CustomText {
+  const text = tidyJoiners(old.text)
+  if (text === old.text) return old
+  const before = wordCount(tidyJoiners(toWords(old.text).slice(0, old.position).join(' ')))
+  const position = partStarts(toWords(text), old.partSize).reduce((a, b) =>
+    Math.abs(b - before) < Math.abs(a - before) ? b : a,
+  )
+  return { ...old, text, position }
 }
 
 /** A name for a text without one: its first words. */
