@@ -186,10 +186,16 @@ export function lessonText(lesson: Lesson, random: () => number = Math.random): 
   const drills = fitting.length < MIN_WORDS ? LENGTH : Math.max(MIN_DRILLS, targetCount)
   const nextWord = createQueue(fitting, random)
   const result: string[] = []
-  while (result.length < LENGTH) {
-    const item = result.length < drills ? drill(nextTarget()) : nextWord()
-    const isDrill = result.length < drills
-    if (item !== result[result.length - 1] && !(isDrill && rude.test(item))) result.push(item)
+  const add = (make: () => string, unwanted?: RegExp) => {
+    let item = make()
+    while (item === result[result.length - 1] || unwanted?.test(item)) item = make()
+    result.push(item)
   }
+  while (result.length < drills) {
+    // The target stays the same until a drill for it fits, so none is left out.
+    const target = nextTarget()
+    add(() => drill(target), rude)
+  }
+  while (result.length < LENGTH) add(nextWord)
   return result
 }

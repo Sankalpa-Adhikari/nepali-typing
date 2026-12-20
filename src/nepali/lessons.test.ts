@@ -39,6 +39,21 @@ describe('lessons', () => {
     },
   )
 
+  // With these seeds, a drill for the letter comes out rude or the same as the one before, and is made again.
+  it.each([
+    ['breathy-2', 'ठ', 1926],
+    ['breathy-2', 'ढ', 2969],
+    ['nasal', 'ञ', 5306],
+  ])('%s: keeps %s when its drill is thrown out', (id, char, seed) => {
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    expect(
+      lessonText(
+        lessons.find((l) => l.id === id)!,
+        random,
+      ).join(' '),
+    ).toContain(char)
+  })
+
   it('have real words to type, and together cover the whole word list', () => {
     for (const lesson of lessons) expect(lessonWords(lesson).length, lesson.id).toBeGreaterThanOrEqual(8)
     const all = taughtChars(at(lessons, lessons.length - 1))
