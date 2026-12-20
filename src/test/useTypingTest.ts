@@ -1,47 +1,16 @@
 import { useEffect, useEffectEvent, useReducer } from 'react'
-import { randomWords } from '../nepali/generate'
-import { lessonText } from '../nepali/lessons'
-import { findLesson, nextQuote, type TestConfig } from './config'
-import { keyStatsStore, practiceWordsStore } from '../storage/practice'
-import { createTest, type MistakeRule, reduce, type TestState } from './engine'
-import { practiseWords, weakKeyWords } from './practice'
+import { createTest, reduce, type TestState } from './engine'
+import type { Run } from './run'
 
 /** In a timed test, top the words up when fewer than this many are left. */
 const MIN_AHEAD = 60
-const BATCH = 100
 
-function makeWords(config: TestConfig, customWords: string[]): string[] {
-  switch (config.mode) {
-    case 'time':
-      return randomWords(BATCH, config)
-    case 'words':
-      return randomWords(config.amount, config)
-    case 'quote':
-      return nextQuote(config.amount).split(' ')
-    case 'custom':
-      return customWords
-    case 'lesson':
-      return lessonText(findLesson(config.amount))
-    case 'practice':
-      return config.amount === 'missed' ? practiseWords(practiceWordsStore.get()) : weakKeyWords(keyStatsStore.get())
-  }
-}
-
-type Options = {
-  customWords: string[]
-  rule: MistakeRule
-  /** Words to type again, instead of new ones. */
-  repeat?: string[]
-  onDone: (state: TestState) => void
-}
-
-/** Runs one typing test. Mount it with a new `key` when the config, text or repeated words change. */
-export function useTypingTest(config: TestConfig, { customWords, rule, repeat, onDone }: Options) {
-  // A faster repeat of a timed test runs out of old words, and goes on with new ones.
-  const firstWords = () => repeat ?? makeWords(config, customWords)
+/** The state and the clock of a run. Mount it with a new `key` for another run. */
+export function useTypingTest(run: Run, onDone: (state: TestState) => void) {
+  const { config } = run
   const endless = config.mode === 'time'
   const limit = config.mode === 'time' ? config.amount : undefined
-  const [state, dispatch] = useReducer(reduce, undefined, () => createTest(firstWords(), endless, rule))
+  const [state, dispatch] = useReducer(reduce, undefined, () => createTest(run.words(), endless, run.rule))
   const { status, startedAt } = state
 
   // The clock: a tick on each full second since the first key. Each timeout is aimed at
@@ -65,8 +34,8 @@ export function useTypingTest(config: TestConfig, { customWords, rule, repeat, o
 
   const needsWords = endless && state.words.length - state.typed.length < MIN_AHEAD
   useEffect(() => {
-    if (needsWords) dispatch({ type: 'addWords', words: randomWords(BATCH, config) })
-  }, [needsWords, config])
+    if (needsWords) dispatch({ type: 'addWords', words: run.moreWords() })
+  }, [needsWords, run])
 
   const finished = useEffectEvent(() => onDone(state))
   useEffect(() => {
@@ -81,6 +50,6 @@ export function useTypingTest(config: TestConfig, { customWords, rule, repeat, o
       dispatch(/\s/.test(char) ? { type: 'space', now } : { type: 'insert', char, now })
     },
     backspace: (wholeWord = false) => dispatch({ type: wholeWord ? 'deleteWord' : 'backspace' }),
-    restart: () => dispatch({ type: 'restart', words: firstWords(), endless }),
+    restart: () => dispatch({ type: 'restart', words: run.words(), endless }),
   }
 }

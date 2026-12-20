@@ -10,6 +10,7 @@ import { useStore } from '../storage/store'
 import { deleteText, textsStore, updateText } from '../storage/texts'
 import { makeConfig, toSearch } from '../test/config'
 import { currentPart, type CustomText, wordCount } from '../test/texts'
+import { chooseUsualTest } from '../test/run'
 import { colors, font, media, space } from '../tokens.stylex'
 
 export const Route = createFileRoute('/custom/')({ component: TextsPage })
@@ -69,7 +70,7 @@ function Row({ text }: { text: CustomText }) {
           search={toSearch(config)}
           onClick={() => {
             updateText(text.id, { usedAt: Date.now() })
-            configStore.set(config)
+            chooseUsualTest(config)
           }}
           aria-label={`${started ? 'Continue' : 'Type'} ${text.name}`}
           {...stylex.props(buttonStyles.base, buttonStyles.quiet)}

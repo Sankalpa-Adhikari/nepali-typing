@@ -37,9 +37,9 @@ export const lessonsStore = createStore<LessonProgress>('lessons', (raw) =>
     : {},
 )
 
-/** Accuracy comes first in a lesson; speed only decides between equals. */
-export function recordLesson(id: string, accuracy: number, wpm: number) {
+/** Accuracy comes first in a lesson; speed only decides between equals. False if the browser couldn't keep it. */
+export function recordLesson(id: string, accuracy: number, wpm: number): boolean {
   const old = lessonsStore.get()[id]
-  if (!old || accuracy > old.accuracy || (accuracy === old.accuracy && wpm > old.wpm))
-    lessonsStore.set({ ...lessonsStore.get(), [id]: { accuracy, wpm } })
+  const better = !old || accuracy > old.accuracy || (accuracy === old.accuracy && wpm > old.wpm)
+  return !better || lessonsStore.set({ ...lessonsStore.get(), [id]: { accuracy, wpm } })
 }

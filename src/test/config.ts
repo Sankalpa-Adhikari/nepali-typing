@@ -1,7 +1,6 @@
-import { quotes, type QuoteLength } from '../nepali/quotes'
+import type { QuoteLength } from '../nepali/quotes'
 import { type Lesson, lessons } from '../nepali/lessons'
 import { type WordLevel, wordLevels } from '../nepali/words'
-import { createQueue } from './queue'
 import { at } from '../util'
 
 export const modes = ['time', 'words', 'quote', 'custom'] as const
@@ -114,6 +113,9 @@ export function findLesson(id: unknown): Lesson {
   return lessons.find((lesson) => lesson.id === id) ?? at(lessons, 0)
 }
 
+/** Whether it can be the test that a bare "/" opens. Practice and lessons are started from their own pages. */
+export const canBeUsual = ({ mode }: TestConfig) => modes.some((m) => m === mode)
+
 export function usesWords(mode: Mode): boolean {
   return mode === 'time' || mode === 'words'
 }
@@ -137,15 +139,4 @@ export function describeConfig({ mode, amount, punctuation, numbers, level }: Te
   ]
     .filter(Boolean)
     .join(', ')
-}
-
-const queues = {
-  short: createQueue(quotes.short),
-  medium: createQueue(quotes.medium),
-  long: createQueue(quotes.long),
-}
-
-/** A quote that hasn't come up since all the others of its length did. */
-export function nextQuote(length: QuoteLength): string {
-  return queues[length]()
 }

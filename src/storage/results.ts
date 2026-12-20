@@ -202,19 +202,22 @@ export function findResult(id: string): Result | undefined {
   return lastNotCounted?.id === id ? lastNotCounted : resultsStore.get().find((r) => r.id === id)
 }
 
-/** Learns from a finished test, and adds it to the history if it's counted. Says whether a custom text moves on. */
+/**
+ * Learns from a finished test, and adds it to the history if it's counted. Says whether a
+ * custom text moves on, and whether the browser could keep everything.
+ */
 export function saveResult(
   config: TestConfig,
   test: TestState,
   { repeated = false, text }: { repeated?: boolean; text?: TypedText } = {},
-): { result: Result; textMovesOn: boolean } {
-  keyStatsStore.set(updateKeys(keyStatsStore.get(), test.log))
+): { result: Result; textMovesOn: boolean; kept: boolean } {
+  const kept = [keyStatsStore.set(updateKeys(keyStatsStore.get(), test.log))]
   const stats = computeStats(test)
-  if (config.mode === 'lesson') recordLesson(config.amount, stats.accuracy, stats.wpm)
+  if (config.mode === 'lesson') kept.push(recordLesson(config.amount, stats.accuracy, stats.wpm))
   const earlier = resultsStore.get()
   const stopOnError = test.rule === 'stop' || undefined
   const { notCounted, canBeBest, dailySeconds, textMovesOn } = countTest(config, test, repeated)
-  if (dailySeconds > 0) daysStore.set(addTest(daysStore.get(), new Date(), dailySeconds))
+  if (dailySeconds > 0) kept.push(daysStore.set(addTest(daysStore.get(), new Date(), dailySeconds)))
   const result: Result = {
     ...stats,
     ...condense(test.samples),
@@ -228,8 +231,8 @@ export function saveResult(
   }
   if (notCounted) {
     lastNotCounted = { ...result, notCounted }
-    return { result: lastNotCounted, textMovesOn }
+    return { result: lastNotCounted, textMovesOn, kept: kept.every(Boolean) }
   }
-  resultsStore.set(dropOldWords(trim([...earlier, result])))
-  return { result, textMovesOn }
+  kept.push(resultsStore.set(dropOldWords(trim([...earlier, result]))))
+  return { result, textMovesOn, kept: kept.every(Boolean) }
 }

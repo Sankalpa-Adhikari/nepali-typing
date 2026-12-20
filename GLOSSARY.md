@@ -23,3 +23,7 @@ _Avoid_: Idle test
 **Daily time**:
 The time spent typing on each day, including in tests that aren't counted.
 _Avoid_: Activity, usage
+
+**Run**:
+One test as it was set up when opened: what it's made of, the part of a custom text, the pace, and what it repeats. It stays fixed until the typist leaves it, and restarting stays within the same run.
+_Avoid_: Session, attempt

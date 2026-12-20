@@ -4,11 +4,21 @@ const PREFIX = 'nepali-typing:v1:'
 
 export type Store<T> = {
   get: () => T
-  /** False if the browser couldn't keep it; it then lasts until the page closes. */
+  /**
+   * False if the browser couldn't keep it. It's then tried again whenever something else is
+   * saved, as there may be room by then, and otherwise lasts until the page closes.
+   */
   set: (value: T) => boolean
   parse: (raw: unknown) => T
   subscribe: (listener: () => void) => () => void
 }
+
+/** How to write each value that the browser couldn't keep, by key. */
+const unsaved = new Map<string, () => boolean>()
+const retryUnsaved = () => [...unsaved.values()].forEach((write) => write())
+
+/** Whether everything in the stores would still be there after closing the page. */
+export const allKept = () => unsaved.size === 0
 
 /**
  * A value kept in localStorage. `parse` turns whatever is stored (nothing, or data
@@ -34,10 +44,23 @@ export function createStore<T>(name: string, parse: (raw: unknown) => T): Store<
 
   let current = load()
 
+  const write = () => {
+    try {
+      localStorage.setItem(key, JSON.stringify(current))
+      unsaved.delete(key)
+      return true
+    } catch {
+      unsaved.set(key, write) // full or blocked
+      return false
+    }
+  }
+
   // Another tab changed it: take its value, so this tab doesn't later write over it.
   window.addEventListener('storage', (event) => {
     if (event.key !== key && event.key !== null) return
     current = read(event.newValue)
+    unsaved.delete(key)
+    retryUnsaved()
     listeners.forEach((l) => l())
   })
 
@@ -46,12 +69,8 @@ export function createStore<T>(name: string, parse: (raw: unknown) => T): Store<
     get: () => current,
     set(value) {
       current = value
-      let kept = true
-      try {
-        localStorage.setItem(key, JSON.stringify(value))
-      } catch {
-        kept = false // full or blocked
-      }
+      const kept = write()
+      if (kept) retryUnsaved()
       listeners.forEach((l) => l())
       return kept
     },

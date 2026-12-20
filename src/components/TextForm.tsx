@@ -15,6 +15,7 @@ import {
   positionAfterEdit,
   wordCount,
 } from '../test/texts'
+import { chooseUsualTest } from '../test/run'
 import { colors, font, space } from '../tokens.stylex'
 import { buttonStyles } from './button-styles'
 import { useAppForm } from './form'
@@ -59,7 +60,7 @@ export function TextForm({ text: old }: { text?: CustomText }) {
       if (!kept) return
       if (!meta.start) return void navigate({ to: '/custom' })
       const config = makeConfig('custom', saved.id, configStore.get())
-      configStore.set(config)
+      chooseUsualTest(config)
       void navigate({ to: '/', search: toSearch(config) })
     },
   })
