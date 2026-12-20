@@ -1,9 +1,9 @@
-import { bestKey, describeConfig, parseConfig, type TestConfig, toSearch } from '../test/config'
+import { describeConfig, parseConfig, type TestConfig } from '../test/config'
+import { countTest, kindOf, type KindSource, type NotCounted } from '../test/counting'
 import { addTest, type Day, type Days } from '../test/days'
 import type { Sample, TestState } from '../test/engine'
 import { updateKeys } from '../test/keys'
 import { reviewWords, type ReviewWord } from '../test/review'
-import { notCounted, type NotCounted } from '../test/validity'
 import { computeStats, type Stats } from '../test/stats'
 import type { Part } from '../test/texts'
 import { keyStatsStore, recordLesson } from './practice'
@@ -32,13 +32,29 @@ export type Result = Stats & {
 
 export type TypedText = Part & { name: string }
 
-/** Results with the same key are comparable, so they share a personal best. */
-export function resultKey({ config, stopOnError }: Pick<Result, 'config' | 'stopOnError'>): string | undefined {
-  return stopOnError ? undefined : bestKey(config)
-}
+const describe = ({ config, stopOnError }: KindSource, textName?: string) =>
+  describeConfig(config) + (textName ? ` ${textName}` : '') + (stopOnError ? ', stop on error' : '')
 
-export function describeResult({ config, stopOnError, text }: Result): string {
-  return describeConfig(config) + (text ? ` “${text.name}”` : '') + (stopOnError ? ', stop on error' : '')
+export const describeResult = (result: Result) => describe(result, result.text && `“${result.text.name}”`)
+
+/**
+ * The kinds of test among the results, by name. Expects oldest first. A renamed text goes by
+ * its latest name, and different texts with the same name are numbered, first typed first.
+ */
+export function listKinds(results: Result[]): { id: string; name: string }[] {
+  const textNames = new Map<string | number | null, string>()
+  for (const { config, text } of results) if (text) textNames.set(config.amount, text.name)
+  const numbered = new Map<string | number | null, string>()
+  const uses = new Map<string, number>()
+  for (const [textId, name] of textNames) {
+    const use = (uses.get(name) ?? 0) + 1
+    uses.set(name, use)
+    numbered.set(textId, `“${name}”${use > 1 ? ` (${use})` : ''}`)
+  }
+  const kinds = new Map<string, string>()
+  for (const result of results) kinds.set(kindOf(result).id, describe(result, numbered.get(result.config.amount)))
+  const { compare } = new Intl.Collator('en', { numeric: true })
+  return [...kinds].map(([id, name]) => ({ id, name })).sort((a, b) => compare(a.name, b.name))
 }
 
 const MAX_RESULTS = 1000
@@ -105,22 +121,22 @@ export const daysStore = createStore<Days>('days', (raw) =>
     : daysFromResults(resultsStore.get()),
 )
 
-/** The fastest result for each kind of test, keyed by `resultKey`. */
+/** The fastest result for each kind of test, by the id of the kind. Some kinds have none. */
 export function personalBests(results: Result[]): Map<string, Result> {
   const bests = new Map<string, Result>()
   for (const result of results) {
-    const key = resultKey(result)
-    if (key && result.wpm > (bests.get(key)?.wpm ?? 0)) bests.set(key, result)
+    const { id, hasBest } = kindOf(result)
+    if (hasBest && result.wpm > (bests.get(id)?.wpm ?? 0)) bests.set(id, result)
   }
   return bests
 }
 
-/** The speeds of earlier tests just like this one, oldest first. Unlike bests, this covers quotes and custom texts too. */
-export function earlierSpeeds(config: TestConfig): number[] {
-  const kind = JSON.stringify(toSearch(config))
+/** The speeds of earlier tests of the same kind, oldest first. Unlike bests, this covers every kind. */
+export function earlierSpeeds(test: KindSource): number[] {
+  const { id } = kindOf(test)
   return resultsStore
     .get()
-    .filter((r) => !r.stopOnError && JSON.stringify(toSearch(r.config)) === kind)
+    .filter((r) => kindOf(r).id === id)
     .map((r) => r.wpm)
 }
 
@@ -148,9 +164,9 @@ export function dropOldWords(results: Result[], max = MAX_WORDS): Result[] {
 function markBests(results: Result[]): Result[] {
   const fastest = new Map<string, number>()
   return results.map((result) => {
-    const key = resultKey(result)
-    const best = key !== undefined && result.wpm > (fastest.get(key) ?? 0)
-    if (best) fastest.set(key, result.wpm)
+    const { id, hasBest } = kindOf(result)
+    const best = hasBest && result.wpm > (fastest.get(id) ?? 0)
+    if (best) fastest.set(id, result.wpm)
     return { ...result, best }
   })
 }
@@ -186,21 +202,19 @@ export function findResult(id: string): Result | undefined {
   return lastNotCounted?.id === id ? lastNotCounted : resultsStore.get().find((r) => r.id === id)
 }
 
-/** Learns from a finished test, and adds it to the history unless it doesn't count. */
+/** Learns from a finished test, and adds it to the history if it's counted. Says whether a custom text moves on. */
 export function saveResult(
   config: TestConfig,
   test: TestState,
   { repeated = false, text }: { repeated?: boolean; text?: TypedText } = {},
-): Result {
+): { result: Result; textMovesOn: boolean } {
   keyStatsStore.set(updateKeys(keyStatsStore.get(), test.log))
   const stats = computeStats(test)
   if (config.mode === 'lesson') recordLesson(config.amount, stats.accuracy, stats.wpm)
   const earlier = resultsStore.get()
   const stopOnError = test.rule === 'stop' || undefined
-  const key = resultKey({ config, stopOnError })
-  const reason = notCounted(config, test.samples, test.words.length, repeated)
-  // Someone who walked away wasn't typing.
-  if (reason !== 'idle') daysStore.set(addTest(daysStore.get(), new Date(), stats.seconds))
+  const { notCounted, canBeBest, dailySeconds, textMovesOn } = countTest(config, test, repeated)
+  if (dailySeconds > 0) daysStore.set(addTest(daysStore.get(), new Date(), dailySeconds))
   const result: Result = {
     ...stats,
     ...condense(test.samples),
@@ -210,9 +224,12 @@ export function saveResult(
     config,
     stopOnError,
     text,
-    best: !reason && key !== undefined && stats.wpm > (personalBests(earlier).get(key)?.wpm ?? 0),
+    best: canBeBest && stats.wpm > (personalBests(earlier).get(kindOf({ config, stopOnError }).id)?.wpm ?? 0),
   }
-  if (reason) return (lastNotCounted = { ...result, notCounted: reason })
+  if (notCounted) {
+    lastNotCounted = { ...result, notCounted }
+    return { result: lastNotCounted, textMovesOn }
+  }
   resultsStore.set(dropOldWords(trim([...earlier, result])))
-  return result
+  return { result, textMovesOn }
 }

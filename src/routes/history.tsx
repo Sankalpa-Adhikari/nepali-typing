@@ -7,8 +7,9 @@ import { Dialog, DialogActions } from '../components/Dialog'
 import { LineChart } from '../components/LineChart'
 import { buttonStyles } from '../components/button-styles'
 import { Button, PageTitle, Stat } from '../components/ui'
-import { daysStore, describeResult, personalBests, resultsStore } from '../storage/results'
+import { daysStore, describeResult, listKinds, personalBests, resultsStore } from '../storage/results'
 import { useStore } from '../storage/store'
+import { kindOf } from '../test/counting'
 import { colors, font, radius, space } from '../tokens.stylex'
 import { capitalize } from '../util'
 
@@ -50,10 +51,10 @@ function HistoryPage() {
     )
   }
 
-  const kinds = [...new Set(all.map((r) => describeResult(r)))].sort(new Intl.Collator('en', { numeric: true }).compare)
+  const kinds = listKinds(all)
   // The chosen kind can disappear when another tab clears the history.
-  const filter = kinds.includes(kind) ? kind : ''
-  const results = filter ? all.filter((r) => describeResult(r) === filter) : all
+  const filter = kinds.some(({ id }) => id === kind) ? kind : ''
+  const results = filter ? all.filter((r) => kindOf(r).id === filter) : all
   const bests = [...personalBests(results).values()].sort((a, b) => b.wpm - a.wpm)
 
   return (
@@ -64,9 +65,9 @@ function HistoryPage() {
           Show
           <select value={filter} onChange={(event) => setKind(event.target.value)} {...stylex.props(styles.select)}>
             <option value="">All tests</option>
-            {kinds.map((k) => (
-              <option key={k} value={k}>
-                {capitalize(k)}
+            {kinds.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {capitalize(name)}
               </option>
             ))}
           </select>

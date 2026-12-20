@@ -7,12 +7,12 @@ import { LessonOutcome } from '../components/LessonOutcome'
 import { WordReview } from '../components/WordReview'
 import { buttonStyles } from '../components/button-styles'
 import { PageTitle, Stat } from '../components/ui'
-import { describeResult, findResult, personalBests, resultKey, resultsStore } from '../storage/results'
+import { describeResult, findResult, personalBests, resultsStore } from '../storage/results'
 import { useStore } from '../storage/store'
 import { textsStore } from '../storage/texts'
 import { currentPart } from '../test/texts'
 import { toSearch, usesWords } from '../test/config'
-import { notCountedText } from '../test/validity'
+import { kindOf, notCountedNotes } from '../test/counting'
 import { colors, font, media, radius, space } from '../tokens.stylex'
 
 export const Route = createFileRoute('/results/$resultId')({
@@ -20,8 +20,7 @@ export const Route = createFileRoute('/results/$resultId')({
     const results = resultsStore.get()
     const result = findResult(params.resultId)
     if (!result) throw notFound()
-    const key = resultKey(result)
-    return { result, best: key === undefined ? undefined : personalBests(results).get(key) }
+    return { result, best: personalBests(results).get(kindOf(result).id) }
   },
   component: ResultPage,
   notFoundComponent: () => (
@@ -74,13 +73,8 @@ function ResultPage() {
       </div>
       {result.config.mode === 'lesson' && <LessonOutcome lessonId={result.config.amount} accuracy={result.accuracy} />}
       {result.notCounted && (
-        <p
-          {...stylex.props(
-            styles.notCounted,
-            result.notCounted !== 'idle' && result.notCounted !== 'short' && styles.practice,
-          )}
-        >
-          {notCountedText[result.notCounted]}
+        <p {...stylex.props(styles.notCounted, !notCountedNotes[result.notCounted].warning && styles.practice)}>
+          {notCountedNotes[result.notCounted].text}
         </p>
       )}
       <div {...stylex.props(styles.overview)}>

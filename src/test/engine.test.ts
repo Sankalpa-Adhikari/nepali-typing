@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { bestKey, makeConfig, parseConfig, toSearch } from './config'
+import { makeConfig, parseConfig, toSearch } from './config'
 import { createTest, nextChar, reduce, type TestState } from './engine'
 import { createQueue } from './queue'
 import { computeStats, consistency } from './stats'
-import { notCounted } from './validity'
 
 /** Types text one character per `step` ms; ' ' is space and '<' is Backspace. */
 function type(state: TestState, text: string, { start = 0, step = 100 } = {}): TestState {
@@ -159,13 +158,11 @@ describe('config', () => {
     const hard = makeConfig('words', 50, { punctuation: false, numbers: false, level: 'hard' })
     expect(toSearch(hard)).toEqual({ mode: 'words', amount: 50, level: 'hard' })
     expect(parseConfig(toSearch(hard))).toEqual(hard)
-    expect(bestKey(hard)).toBe('words-50-hard')
     // Settings and results from before there were levels.
     expect(parseConfig({ mode: 'words', amount: 50, punctuation: false, numbers: false })).toEqual({
       ...hard,
       level: 'common',
     })
-    expect(bestKey(makeConfig('words', 50, { punctuation: false, numbers: false }))).toBe('words-50')
     const config = makeConfig('words', 50, { punctuation: true, numbers: false })
     expect(toSearch(config)).toEqual({ mode: 'words', amount: 50, punctuation: true })
     expect(parseConfig(toSearch(config))).toEqual(config)
@@ -178,28 +175,6 @@ describe('config', () => {
     expect(parseConfig({ mode: 'words', amount: 1000 })?.amount).toBe(1000)
     expect(parseConfig({ mode: 'nope' })).toBeUndefined()
     expect(parseConfig(null)).toBeUndefined()
-  })
-
-  it('keeps separate bests per kind of test', () => {
-    expect(bestKey(makeConfig('time', 60, { punctuation: true, numbers: true }))).toBe('time-60-p-n')
-    expect(bestKey(makeConfig('quote', 'short', { punctuation: false, numbers: false }))).toBeUndefined()
-  })
-})
-
-describe('notCounted', () => {
-  const toggles = { punctuation: false, numbers: false }
-  const samples = (...raw: number[]) => raw.map((r) => ({ wpm: 0, raw: r, errors: 0 }))
-
-  it('spots a test that was walked away from', () => {
-    const time = makeConfig('time', 15, toggles)
-    expect(notCounted(time, samples(60, 60, 0, 0, 0, 0, 0), 100)).toBe('idle')
-    expect(notCounted(time, samples(60, 60, 0, 0, 0, 0, 12), 100)).toBeUndefined()
-  })
-
-  it('spots a text too short to measure', () => {
-    expect(notCounted(makeConfig('custom', null, toggles), samples(60), 9)).toBe('short')
-    expect(notCounted(makeConfig('custom', null, toggles), samples(60), 10)).toBeUndefined()
-    expect(notCounted(makeConfig('quote', 'short', toggles), samples(60), 4)).toBeUndefined()
   })
 })
 
