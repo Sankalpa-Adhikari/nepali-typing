@@ -29,3 +29,6 @@ playwright-report
 
 # TanStack Router
 .tanstack
+
+# The source of the .json files in src/nepali
+nepali-brihat-sabdakosh.xlsx

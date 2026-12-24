@@ -99,7 +99,14 @@ describe('a store', () => {
 
 describe('settings', () => {
   it('replace only the values that are not allowed', async () => {
-    put('settings', { theme: 'neon', fontSize: 'large', liveWpm: 'yes', keyboard: false, paceWpm: -4 })
+    put('settings', {
+      theme: 'neon',
+      fontSize: 'large',
+      liveWpm: 'yes',
+      keyboard: false,
+      paceWpm: -4,
+      dailyGoal: 'huge',
+    })
     const { settingsStore, defaultSettings } = await open()
     expect(settingsStore.get()).toEqual({ ...defaultSettings, fontSize: 'large', keyboard: false })
   })
@@ -165,6 +172,25 @@ describe('results', () => {
     expect(seconds()).toEqual([10])
   })
 
+  it('give XP for the time of days saved before there was any', async () => {
+    put('days', { '2026-01-05': { seconds: 90, tests: 2 }, '2026-01-06': { seconds: 90, tests: 2, xp: 41 } })
+    const days = (await open()).daysStore.get()
+    expect(Object.values(days).map((day) => day.xp)).toEqual([30, 41])
+  })
+
+  it('earn XP, with a bonus for stars the lesson did not have yet', async () => {
+    const app = await open()
+    const lesson = { ...words10, mode: 'lesson', amount: 'first-keys' } as TestConfig
+    const test = finishedTest(Array.from({ length: 24 }, () => 'नाम'))
+    const first = app.saveResult(lesson, test).result
+    const reward = app.findReward(first.id)!
+    expect(reward).toMatchObject({ newStars: 3, stars: 30, streak: 1, before: 0 })
+    const second = app.saveResult(lesson, test).result
+    expect(app.findReward(second.id)).toMatchObject({ newStars: 0, stars: 0, streak: undefined, before: reward.total })
+    expect(app.findReward(first.id)).toBeUndefined()
+    expect(Object.values(stored('days'))).toMatchObject([{ xp: 2 * reward.total - 30 }])
+  })
+
   it('move a custom text on, unless it was a repeat', async () => {
     const app = await open()
     const custom = { ...words10, mode: 'custom', amount: 'ta' } as TestConfig
@@ -227,7 +253,7 @@ describe('a backup', () => {
     app.settingsStore.set({ ...app.defaultSettings, theme: 'lokta', paceWpm: 44 })
     app.configStore.set(words10)
     app.resultsStore.set([result('a', { best: true })])
-    app.daysStore.set({ '2026-01-05': { seconds: 500, tests: 9 } })
+    app.daysStore.set({ '2026-01-05': { seconds: 500, tests: 9, xp: 210 } })
     app.keyStatsStore.set({ घ: { count: 9, miss: 0.1, ms: 300, instead: { ग: 0.1 } } })
     app.lessonsStore.set({ first: { accuracy: 97, wpm: 20 } })
     app.textsStore.set([{ id: 'ta', name: 'क', text: 'घर पानी', partSize: 50, position: 0, usedAt: 1 }])

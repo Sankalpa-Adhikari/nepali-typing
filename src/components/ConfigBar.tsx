@@ -2,7 +2,15 @@ import * as stylex from '@stylexjs/stylex'
 import { Link } from '@tanstack/react-router'
 import { Clock, PencilLine, Quote, SlidersHorizontal, WholeWord } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
-import { amounts, describeConfig, makeConfig, modes, type TestConfig, usesWords } from '../test/config'
+import {
+  amounts,
+  describeConfig,
+  makeConfig,
+  modes,
+  type PracticeKind,
+  type TestConfig,
+  usesWords,
+} from '../test/config'
 import type { TypedText } from '../storage/results'
 import type { WordLevel } from '../nepali/words'
 import { colors, font, media, radius, space } from '../tokens.stylex'
@@ -23,7 +31,15 @@ const levelOptions: { value: WordLevel; label: string }[] = [
   { value: 'common', label: 'Common' },
   { value: 'extended', label: 'Extended' },
   { value: 'hard', label: 'Hard' },
+  { value: 'phrases', label: 'Phrases' },
 ]
+
+const practising: Record<PracticeKind, string> = {
+  missed: 'Practising missed and slow words',
+  weak: 'Practising weak keys',
+  review: 'Reviewing words you missed',
+  today: 'Word of the day',
+}
 
 type Config = Exclude<TestConfig, { mode: 'lesson' }>
 type Props = {
@@ -101,9 +117,9 @@ function Choices({ config, text, onChange }: Props) {
       </Card>
       <Card label="Length">
         {config.mode === 'practice' ? (
-          <span {...stylex.props(styles.practice)}>
-            {config.amount === 'missed' ? 'Practising missed and slow words' : 'Practising weak keys'}
-          </span>
+          <span {...stylex.props(styles.practice)}>{practising[config.amount]}</span>
+        ) : config.mode === 'challenge' ? (
+          <span {...stylex.props(styles.practice)}>Daily challenge</span>
         ) : config.mode === 'custom' ? (
           <>
             {text && (
@@ -150,11 +166,11 @@ function Choices({ config, text, onChange }: Props) {
       </Card>
       <Card label="Extras" off={fixedText}>
         <Toggle
-          label="। ? Punctuation"
+          label="Punctuation"
           on={config.punctuation}
           onChange={(punctuation) => onChange({ ...config, punctuation })}
         />
-        <Toggle label="१२ Numbers" on={config.numbers} onChange={(numbers) => onChange({ ...config, numbers })} />
+        <Toggle label="Numbers" on={config.numbers} onChange={(numbers) => onChange({ ...config, numbers })} />
       </Card>
     </>
   )
@@ -187,7 +203,8 @@ const styles = stylex.create({
     display: { default: 'flex', [media.narrow]: 'none' },
     flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: space[2],
+    // All four cards just fit on one line of a 1280 px window. A second line would push the keyboard down.
+    gap: 6,
   },
   compact: { display: { default: 'none', [media.narrow]: 'flex' }, justifyContent: 'center' },
   stack: { display: 'grid', gap: space[2] },

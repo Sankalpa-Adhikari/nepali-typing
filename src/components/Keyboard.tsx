@@ -110,7 +110,7 @@ function Cap({ width, lit, held, onTap, children }: CapProps) {
 const styles = stylex.create({
   keyboard: {
     width: '100%',
-    maxWidth: 780,
+    maxWidth: 1040,
     marginInline: 'auto',
     userSelect: 'none',
     touchAction: 'manipulation',
@@ -121,7 +121,8 @@ const styles = stylex.create({
     position: 'relative',
     display: 'grid',
     placeItems: 'center',
-    height: { default: 46, [media.narrow]: 42 },
+    // Grows with the window's height, so that the whole page still fits on a short screen.
+    height: { default: 'clamp(46px, 12vh - 46px, 68px)', [media.narrow]: 42 },
     borderRadius: radius.sm,
     backgroundColor: colors.surface,
     color: colors.foreground,
@@ -130,7 +131,7 @@ const styles = stylex.create({
   held: { boxShadow: `inset 0 0 0 2px ${colors.accent}` },
   lit: { backgroundColor: colors.accent, color: colors.accentForeground },
   main: {
-    fontSize: { default: font.lg, [media.narrow]: font.base },
+    fontSize: { default: 'clamp(1.25rem, 3vh, 1.75rem)', [media.narrow]: font.base },
     lineHeight: 1,
     paddingTop: { default: space[2], [media.narrow]: 0 },
   },
@@ -139,7 +140,7 @@ const styles = stylex.create({
     position: 'absolute',
     top: 4,
     display: { default: 'block', [media.narrow]: 'none' },
-    fontSize: '0.6875rem',
+    fontSize: 'clamp(0.6875rem, 1.6vh, 0.875rem)',
     lineHeight: 1.2,
   },
   mark: { position: 'absolute', height: 3, borderRadius: 2, backgroundColor: colors.error },
@@ -149,5 +150,5 @@ const styles = stylex.create({
   faint: { color: colors.muted },
   latin: { left: 6 },
   other: { right: 6 },
-  name: { fontSize: { default: font.xs, [media.narrow]: '0.625rem' } },
+  name: { fontSize: { default: font.sm, [media.narrow]: '0.625rem' } },
 })

@@ -1,12 +1,18 @@
 import { describeConfig, parseConfig, type TestConfig } from '../test/config'
 import { countTest, kindOf, type KindSource, type NotCounted } from '../test/counting'
-import { addTest, type Day, type Days } from '../test/days'
+import { addTest, type Day, dayKey, type Days } from '../test/days'
 import type { Sample, TestState } from '../test/engine'
 import { updateKeys } from '../test/keys'
+import { starsOf } from '../test/lesson-progress'
 import { reviewWords, type ReviewWord } from '../test/review'
+import { updateReviews } from '../test/schedule'
+import { words as wordList } from '../nepali/words'
+import { type Reward, rewardFor, typingXp } from '../test/rewards'
 import { computeStats, type Stats } from '../test/stats'
 import type { Part } from '../test/texts'
-import { keyStatsStore, recordLesson } from './practice'
+import { keyStatsStore, lessonsStore, recordLesson, reviewStore } from './practice'
+import { markPlan } from './plan'
+import { settingsStore } from './settings'
 import { createStore, isRecord } from './store'
 import { at } from '../util'
 
@@ -106,20 +112,24 @@ export const resultsStore = createStore<Result[]>('results', (raw) =>
 )
 
 export function daysFromResults(results: Result[]): Days {
-  return results.reduce<Days>((days, r) => addTest(days, new Date(r.at), r.dailySeconds ?? r.seconds), {})
+  return results.reduce<Days>((days, r) => {
+    const seconds = r.dailySeconds ?? r.seconds
+    // Without the bonus, so it's never more than what was really earned.
+    return addTest(days, new Date(r.at), { seconds, xp: typingXp(seconds, r.accuracy) })
+  }, {})
 }
 
 /**
- * Time typed per day. Kept apart from the results, because those leave out lessons and
+ * Time typed and XP earned per day. Kept apart from the results, because those leave out lessons and
  * practice, and the oldest are dropped. Without a record yet, it starts from the results.
  */
 export const daysStore = createStore<Days>('days', (raw) =>
   isRecord(raw)
     ? Object.fromEntries(
-        Object.entries(raw).filter(
-          (entry): entry is [string, Day] =>
-            /^\d{4}-\d\d-\d\d$/.test(entry[0]) && numeric(entry[1], ['seconds', 'tests']),
-        ),
+        Object.entries(raw as Record<string, Day>)
+          .filter(([key, day]) => /^\d{4}-\d\d-\d\d$/.test(key) && numeric(day, ['seconds', 'tests']))
+          // A day from before there was XP gets it for its time.
+          .map(([key, day]) => [key, numeric(day, ['xp']) ? day : { ...day, xp: typingXp(day.seconds, 100) }]),
       )
     : daysFromResults(resultsStore.get()),
 )
@@ -198,11 +208,52 @@ export function condense(samples: Sample[]): { samples: Sample[]; sampleSeconds:
   }
 }
 
+/** Lessons also have made-up syllables, which aren't worth reviewing. */
+const known = new Set(wordList)
+
 let lastNotCounted: Result | undefined
 
 /** Finds a result, including the latest one that didn't count, until the page is reloaded. */
 export function findResult(id: string): Result | undefined {
   return lastNotCounted?.id === id ? lastNotCounted : resultsStore.get().find((r) => r.id === id)
+}
+
+/** The first try at a day's challenge, by date such as "2026-01-31". */
+export const findChallenge = (day: string, results = resultsStore.get()): Result | undefined =>
+  results.find((r) => r.config.mode === 'challenge' && dayKey(new Date(r.at)) === day)
+
+let lastReward: { resultId: string; reward: Reward } | undefined
+
+/** What the latest test earned, until the page is reloaded. Older results have none. */
+export const findReward = (resultId: string): Reward | undefined =>
+  lastReward?.resultId === resultId ? lastReward.reward : undefined
+
+const newId = () => crypto.getRandomValues(new Uint32Array(2)).reduce((id, n) => id + n.toString(36), '')
+
+type Activity = { dailySeconds: number; accuracy: number; lessonStars?: { before: number; now: number } }
+
+/** Adds typing to the day and works out what it earned. False if the browser couldn't keep it. */
+function addActivity(id: string, now: Date, { dailySeconds, accuracy, lessonStars }: Activity): boolean {
+  const days = daysStore.get()
+  const { dailyGoal: goal } = settingsStore.get()
+  const reward = rewardFor({ days, now, dailySeconds, accuracy, lessonStars, goal })
+  lastReward = reward && { resultId: id, reward }
+  return !reward || daysStore.set(addTest(days, now, { seconds: dailySeconds, xp: reward.total }))
+}
+
+const learn = (words: ReviewWord[], now: Date) =>
+  reviewStore.set(updateReviews(reviewStore.get(), words, now, (word) => known.has(word)))
+
+/**
+ * Takes over what comes of a game: time, XP and words to review. It isn't a test, so there is
+ * no result, but `findReward` knows what it earned by the id returned.
+ */
+export function saveGame({ words, ...activity }: Omit<Activity, 'lessonStars'> & { words: ReviewWord[] }): string {
+  const id = newId()
+  const now = new Date()
+  learn(words, now)
+  addActivity(id, now, activity)
+  return id
 }
 
 /**
@@ -215,18 +266,26 @@ export function saveResult(
   { repeated = false, text }: { repeated?: boolean; text?: TypedText } = {},
 ): { result: Result; textMovesOn: boolean; kept: boolean } {
   const kept = [keyStatsStore.set(updateKeys(keyStatsStore.get(), test.log))]
+  const now = new Date()
+  const words = reviewWords(test)
+  kept.push(learn(words, now))
   const stats = computeStats(test)
+  // Before the lesson is recorded, to see which stars are new.
+  const lessonStars =
+    config.mode === 'lesson' ? { before: starsOf(lessonsStore.get()[config.amount]), now: starsOf(stats) } : undefined
   if (config.mode === 'lesson') kept.push(recordLesson(config.amount, stats.accuracy, stats.wpm))
   const earlier = resultsStore.get()
   const stopOnError = test.rule === 'stop' || undefined
   const { notCounted, canBeBest, dailySeconds, textMovesOn } = countTest(config, test, repeated)
-  if (dailySeconds > 0) kept.push(daysStore.set(addTest(daysStore.get(), new Date(), dailySeconds)))
+  const id = newId()
+  kept.push(addActivity(id, now, { dailySeconds, accuracy: stats.accuracy, lessonStars }))
+  kept.push(markPlan(config, stats.accuracy, now))
   const result: Result = {
     ...stats,
     ...condense(test.samples),
-    words: reviewWords(test),
-    id: crypto.getRandomValues(new Uint32Array(2)).reduce((id, n) => id + n.toString(36), ''),
-    at: Date.now(),
+    words,
+    id,
+    at: now.getTime(),
     config,
     stopOnError,
     dailySeconds: dailySeconds < stats.seconds ? dailySeconds : undefined,

@@ -23,13 +23,15 @@ const monthName = new Intl.DateTimeFormat('en', { month: 'short' })
 const inDays = (n: number) => `${n.toLocaleString('en')} ${n === 1 ? 'day' : 'days'}`
 const inTests = (n: number) => `${n.toLocaleString('en')} ${n === 1 ? 'test' : 'tests'}`
 
-/** Time typed per day: today, the streak, and the past year as a calendar. */
+/** Time typed and XP earned per day: today, the streak, and the past year as a calendar. */
 export function DailyProgress({ days }: { days: Days }) {
   const [now] = useState(() => new Date())
   const today = dayKey(now)
   const { current, longest } = streaks(days, now)
   const weeks = calendarWeeks(now, WEEKS)
-  const total = Object.values(days).reduce((sum, day) => sum + day.seconds, 0)
+  const all = Object.values(days)
+  const total = all.reduce((sum, day) => sum + day.seconds, 0)
+  const xp = all.reduce((sum, day) => sum + day.xp, 0)
 
   return (
     <section>
@@ -39,6 +41,8 @@ export function DailyProgress({ days }: { days: Days }) {
         <Stat label="Streak" value={inDays(current)} />
         <Stat label="Longest streak" value={inDays(longest)} />
         <Stat label="In total" value={formatDuration(total)} />
+        <Stat label="XP today" value={(days[today]?.xp ?? 0).toLocaleString('en')} />
+        <Stat label="Total XP" value={xp.toLocaleString('en')} />
       </dl>
       <p {...stylex.props(styles.note)}>
         {current > 0 && !days[today] ? 'Finish a test today to keep your streak. ' : ''}
@@ -92,6 +96,7 @@ export function DailyProgress({ days }: { days: Days }) {
                 <th {...stylex.props(styles.cell, styles.first)}>Day</th>
                 <th {...stylex.props(styles.cell)}>Time</th>
                 <th {...stylex.props(styles.cell)}>Tests</th>
+                <th {...stylex.props(styles.cell)}>XP</th>
               </tr>
             </thead>
             <tbody>
@@ -102,6 +107,7 @@ export function DailyProgress({ days }: { days: Days }) {
                     <td {...stylex.props(styles.cell, styles.first)}>{longDate.format(dateOf(key))}</td>
                     <td {...stylex.props(styles.cell)}>{formatDuration(day.seconds)}</td>
                     <td {...stylex.props(styles.cell)}>{day.tests}</td>
+                    <td {...stylex.props(styles.cell)}>{day.xp}</td>
                   </tr>
                 ))}
             </tbody>

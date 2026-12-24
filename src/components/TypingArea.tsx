@@ -1,11 +1,11 @@
 import * as stylex from '@stylexjs/stylex'
 import { MousePointerClick } from 'lucide-react'
-import { type KeyboardEvent, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Settings } from '../storage/settings'
 import type { TestState } from '../test/engine'
-import { bringsFocusBack, createKeyReader, readText } from '../test/key-reader'
 import { colors, font, media, radius } from '../tokens.stylex'
 import { caretPosition } from './caret-position'
+import { KeyInput } from './KeyInput'
 import { PaceCaret } from './PaceCaret'
 import { Word } from './Word'
 import { at } from '../util'
@@ -30,45 +30,12 @@ const LINES = 3
 
 export function TypingArea({ state, settings, pace, inputRef, onPress, onBackspace, onRestart }: Props) {
   const [focused, setFocused] = useState(false)
-  const [keys] = useState(createKeyReader)
   const [wrongShift, setWrongShift] = useState<'left' | 'right'>()
   const wordsRef = useRef<HTMLDivElement>(null)
   const fontSize = SIZES[settings.fontSize]
   const line = Math.round(fontSize * (settings.showTypos ? LINE_HEIGHT_TYPOS : LINE_HEIGHT))
   const caret = useCaret(wordsRef, state, line)
   const current = state.typed.length - 1
-
-  // After a click elsewhere, any key brings the focus back.
-  useEffect(() => {
-    if (focused) return
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (!bringsFocusBack(event) || document.activeElement !== document.body) return
-      event.preventDefault()
-      inputRef.current?.focus()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [focused, inputRef])
-
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    const meaning = keys.down(event, {
-      composing: event.nativeEvent.isComposing,
-      oppositeShift: settings.oppositeShift,
-    })
-    if (meaning.type === 'leave') return
-    if (meaning.type !== 'restart') event.preventDefault()
-    if (meaning.type === 'ignore') return
-    setWrongShift(meaning.type === 'wrongShift' ? meaning.side : undefined)
-    if (meaning.type === 'restart') onRestart()
-    if (meaning.type === 'backspace') onBackspace(meaning.wholeWord)
-    if (meaning.type === 'press') onPress(meaning.char)
-  }
-
-  function takeText(input: HTMLTextAreaElement) {
-    const text = input.value
-    input.value = ''
-    for (const char of readText(text)) onPress(char)
-  }
 
   return (
     <div {...stylex.props(styles.area)}>
@@ -109,31 +76,17 @@ export function TypingArea({ state, settings, pace, inputRef, onPress, onBackspa
           />
         </div>
       </div>
-      <textarea
-        ref={inputRef}
-        autoFocus
-        aria-label="Type the words shown here"
-        autoCapitalize="off"
-        autoComplete="off"
-        autoCorrect="off"
-        spellCheck={false}
-        rows={1}
-        // With the on-screen keyboard showing, a touch device doesn't need its own as well.
-        inputMode={settings.keyboard ? 'none' : 'text'}
-        onFocus={() => setFocused(true)}
-        onBlur={() => {
-          setFocused(false)
-          keys.lostFocus()
-          setWrongShift(undefined)
-        }}
-        onKeyDown={onKeyDown}
-        onKeyUp={(event) => keys.up(event)}
-        onPaste={(event) => event.preventDefault()}
-        onInput={(event) => {
-          if (!(event.nativeEvent as InputEvent).isComposing) takeText(event.currentTarget)
-        }}
-        onCompositionEnd={(event) => takeText(event.currentTarget)}
-        {...stylex.props(styles.input)}
+      <KeyInput
+        inputRef={inputRef}
+        label="Type the words shown here"
+        hasKeyboard={settings.keyboard}
+        oppositeShift={settings.oppositeShift}
+        focused={focused}
+        onFocusChange={setFocused}
+        onWrongShift={setWrongShift}
+        onPress={onPress}
+        onBackspace={onBackspace}
+        onRestart={onRestart}
       />
       <div role="status" {...stylex.props(styles.shiftNotice)}>
         {wrongShift && `Hold the ${wrongShift} Shift for that key`}
@@ -222,20 +175,6 @@ const styles = stylex.create({
     animationIterationCount: 'infinite',
   },
   hidden: { opacity: 0, animationName: 'none' },
-  // Invisible, but laid over the words so that clicking them focuses it.
-  input: {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    margin: 0,
-    padding: 0,
-    borderWidth: 0,
-    opacity: 0,
-    resize: 'none',
-    cursor: 'text',
-    fontSize: font.base,
-  },
   shiftNotice: {
     position: 'absolute',
     bottom: '100%',

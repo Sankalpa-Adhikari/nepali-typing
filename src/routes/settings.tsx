@@ -4,9 +4,10 @@ import { useEffect, useRef } from 'react'
 import { BackupSection } from '../components/BackupSection'
 import { useAppForm } from '../components/form'
 import { Button, PageTitle } from '../components/ui'
-import { defaultSettings, fontSizes, type Settings, settingsStore, themes } from '../storage/settings'
+import { defaultSettings, fontSizes, goalNames, type Settings, settingsStore, themes } from '../storage/settings'
 import type { MistakeRule } from '../test/engine'
 import { isPaceWpm, type Pace, paceLimits } from '../test/pace'
+import { goals } from '../test/rewards'
 import { space } from '../tokens.stylex'
 import { capitalize } from '../util'
 
@@ -26,6 +27,11 @@ const paceOptions: { value: Pace; label: string }[] = [
   { value: 'average', label: 'Your average' },
   { value: 'custom', label: 'Set speed' },
 ]
+
+const goalOptions = goalNames.map((value) => ({
+  value,
+  label: value === 'off' ? 'Off' : `${capitalize(value)} ${goals[value]}`,
+}))
 
 /** A text field holds text, so the speed is turned into it. */
 const toForm = (settings: Settings) => ({ ...settings, paceWpm: String(settings.paceWpm) })
@@ -84,6 +90,14 @@ function SettingsPage() {
             <field.SwitchField label="Show typos" help="Puts what you typed in small letters under a mistake." />
           )}
         </form.AppField>
+        <form.AppField name="meanings">
+          {(field) => (
+            <field.SwitchField
+              label="Word meanings"
+              help="Shows what each word means, in Nepali, during lessons and practice."
+            />
+          )}
+        </form.AppField>
         <form.AppField name="mistakes">
           {(field) => (
             <field.ChoiceField
@@ -129,6 +143,15 @@ function SettingsPage() {
             )
           }
         </form.Subscribe>
+        <form.AppField name="dailyGoal">
+          {(field) => (
+            <field.ChoiceField
+              label="Daily goal"
+              help="XP to earn each day. A minute of accurate typing earns up to 30."
+              options={goalOptions}
+            />
+          )}
+        </form.AppField>
         <form.AppField name="liveWpm">
           {(field) => <field.SwitchField label="Live speed" help="Shows your WPM while you type." />}
         </form.AppField>

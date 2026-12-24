@@ -1,15 +1,18 @@
 import * as stylex from '@stylexjs/stylex'
 import { useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { keycap } from '../nepali/layout'
 import { practiceWordsStore } from '../storage/practice'
 import { type ReviewWord, wordsToPractise } from '../test/review'
-import { colors, font, space } from '../tokens.stylex'
+import { colors, font, radius, space } from '../tokens.stylex'
+import { MeaningDialog } from './MeaningDialog'
 import { Button } from './ui'
 import { Word } from './Word'
 
 /** The words of a finished test, which ones went wrong and how, and a way to practise them. */
 export function WordReview({ words }: { words: ReviewWord[] | undefined }) {
   const navigate = useNavigate()
+  const [asked, setAsked] = useState<string>()
   if (!words) return <p {...stylex.props(styles.note)}>The words themselves are only kept for your recent tests.</p>
 
   const { missed, slow } = wordsToPractise(words)
@@ -33,16 +36,23 @@ export function WordReview({ words }: { words: ReviewWord[] | undefined }) {
       </div>
       <p lang="ne" {...stylex.props(styles.words)}>
         {words.map((w, i) => (
-          <span key={i} {...stylex.props(w.misses > 0 && w.typed === w.word && styles.fixed)}>
+          <button
+            key={i}
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setAsked(w.word)}
+            {...stylex.props(styles.word, w.misses > 0 && w.typed === w.word && styles.fixed)}
+          >
             <Word
               word={w.word}
               typed={w.typed}
               current={i === words.length - 1 && w.word.startsWith(w.typed)}
               showTypos
             />
-          </span>
+          </button>
         ))}
       </p>
+      <p {...stylex.props(styles.note)}>Select a word to see what it means.</p>
       {wrong.length === 0 ? (
         <p {...stylex.props(styles.note)}>No mistakes.</p>
       ) : (
@@ -76,6 +86,7 @@ export function WordReview({ words }: { words: ReviewWord[] | undefined }) {
           </div>
         </>
       )}
+      <MeaningDialog word={asked} onClose={() => setAsked(undefined)} />
     </section>
   )
 }
@@ -101,6 +112,16 @@ const styles = stylex.create({
     fontSize: font.lg,
     lineHeight: 2.6,
     color: colors.muted,
+  },
+  word: {
+    padding: 0,
+    borderWidth: 0,
+    borderRadius: radius.sm,
+    backgroundColor: { default: 'transparent', ':hover': colors.surface },
+    color: 'inherit',
+    font: 'inherit',
+    lineHeight: 'inherit',
+    cursor: 'pointer',
   },
   fixed: {
     backgroundImage: `radial-gradient(circle, ${colors.accent} 1px, transparent 1.4px)`,

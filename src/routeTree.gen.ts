@@ -10,9 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as FallingRouteImport } from './routes/falling'
+import { Route as GuessRouteImport } from './routes/guess'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as KeysRouteImport } from './routes/keys'
 import { Route as LessonsRouteImport } from './routes/lessons'
+import { Route as PracticeRouteImport } from './routes/practice'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as CustomIndexRouteImport } from './routes/custom.index'
 import { Route as CustomTextIdRouteImport } from './routes/custom.$textId'
@@ -21,6 +24,16 @@ import { Route as ResultsResultIdRouteImport } from './routes/results.$resultId'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FallingRoute = FallingRouteImport.update({
+  id: '/falling',
+  path: '/falling',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuessRoute = GuessRouteImport.update({
+  id: '/guess',
+  path: '/guess',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoryRoute = HistoryRouteImport.update({
@@ -36,6 +49,11 @@ const KeysRoute = KeysRouteImport.update({
 const LessonsRoute = LessonsRouteImport.update({
   id: '/lessons',
   path: '/lessons',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PracticeRoute = PracticeRouteImport.update({
+  id: '/practice',
+  path: '/practice',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -61,9 +79,12 @@ const ResultsResultIdRoute = ResultsResultIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/falling': typeof FallingRoute
+  '/guess': typeof GuessRoute
   '/history': typeof HistoryRoute
   '/keys': typeof KeysRoute
   '/lessons': typeof LessonsRoute
+  '/practice': typeof PracticeRoute
   '/settings': typeof SettingsRoute
   '/custom/$textId': typeof CustomTextIdRoute
   '/results/$resultId': typeof ResultsResultIdRoute
@@ -71,9 +92,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/falling': typeof FallingRoute
+  '/guess': typeof GuessRoute
   '/history': typeof HistoryRoute
   '/keys': typeof KeysRoute
   '/lessons': typeof LessonsRoute
+  '/practice': typeof PracticeRoute
   '/settings': typeof SettingsRoute
   '/custom/$textId': typeof CustomTextIdRoute
   '/results/$resultId': typeof ResultsResultIdRoute
@@ -82,9 +106,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/falling': typeof FallingRoute
+  '/guess': typeof GuessRoute
   '/history': typeof HistoryRoute
   '/keys': typeof KeysRoute
   '/lessons': typeof LessonsRoute
+  '/practice': typeof PracticeRoute
   '/settings': typeof SettingsRoute
   '/custom/$textId': typeof CustomTextIdRoute
   '/results/$resultId': typeof ResultsResultIdRoute
@@ -94,9 +121,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/falling'
+    | '/guess'
     | '/history'
     | '/keys'
     | '/lessons'
+    | '/practice'
     | '/settings'
     | '/custom/$textId'
     | '/results/$resultId'
@@ -104,9 +134,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/falling'
+    | '/guess'
     | '/history'
     | '/keys'
     | '/lessons'
+    | '/practice'
     | '/settings'
     | '/custom/$textId'
     | '/results/$resultId'
@@ -114,9 +147,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/falling'
+    | '/guess'
     | '/history'
     | '/keys'
     | '/lessons'
+    | '/practice'
     | '/settings'
     | '/custom/$textId'
     | '/results/$resultId'
@@ -125,9 +161,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  FallingRoute: typeof FallingRoute
+  GuessRoute: typeof GuessRoute
   HistoryRoute: typeof HistoryRoute
   KeysRoute: typeof KeysRoute
   LessonsRoute: typeof LessonsRoute
+  PracticeRoute: typeof PracticeRoute
   SettingsRoute: typeof SettingsRoute
   CustomTextIdRoute: typeof CustomTextIdRoute
   ResultsResultIdRoute: typeof ResultsResultIdRoute
@@ -141,6 +180,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/falling': {
+      id: '/falling'
+      path: '/falling'
+      fullPath: '/falling'
+      preLoaderRoute: typeof FallingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guess': {
+      id: '/guess'
+      path: '/guess'
+      fullPath: '/guess'
+      preLoaderRoute: typeof GuessRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/history': {
@@ -162,6 +215,13 @@ declare module '@tanstack/react-router' {
       path: '/lessons'
       fullPath: '/lessons'
       preLoaderRoute: typeof LessonsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/practice': {
+      id: '/practice'
+      path: '/practice'
+      fullPath: '/practice'
+      preLoaderRoute: typeof PracticeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -197,9 +257,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  FallingRoute: FallingRoute,
+  GuessRoute: GuessRoute,
   HistoryRoute: HistoryRoute,
   KeysRoute: KeysRoute,
   LessonsRoute: LessonsRoute,
+  PracticeRoute: PracticeRoute,
   SettingsRoute: SettingsRoute,
   CustomTextIdRoute: CustomTextIdRoute,
   ResultsResultIdRoute: ResultsResultIdRoute,

@@ -3,5 +3,12 @@
   "semi": false,
   "singleQuote": true,
   "printWidth": 120,
-  "ignorePatterns": ["src/routeTree.gen.ts", "dist", "bun.lock"]
+  "ignorePatterns": [
+    "src/nepali/meanings.json",
+    "src/nepali/phrases.json",
+    "src/nepali/other-spellings.json",
+    "src/routeTree.gen.ts",
+    "dist",
+    "bun.lock"
+  ]
 }

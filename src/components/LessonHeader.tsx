@@ -6,7 +6,7 @@ import { colors, font, radius, space } from '../tokens.stylex'
 
 /** Shown above a lesson in place of the test options: what's new, and where the keys are. */
 export function LessonHeader({ lesson }: { lesson: Lesson }) {
-  const chars = [...lesson.chars].filter((char) => !isJoiner(char))
+  const chars = [...new Set(lesson.alphabet?.join('') ?? lesson.chars)].filter((char) => !isJoiner(char))
   return (
     <div {...stylex.props(styles.header)}>
       <div {...stylex.props(styles.top)}>
