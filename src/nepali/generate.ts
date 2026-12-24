@@ -1,7 +1,13 @@
 import { type WordLevel, wordsByLevel } from './words'
 import { at } from '../util'
 
-export type Extras = { punctuation: boolean; numbers: boolean; level?: WordLevel }
+export type Extras = {
+  punctuation: boolean
+  numbers: boolean
+  level?: WordLevel
+  /** What to pick from at the level `phrases`. Each is kept together. */
+  phrases?: readonly string[]
+}
 
 const pick = <T>(list: readonly T[], random: () => number): T => at(list, Math.floor(random() * list.length))
 
@@ -33,10 +39,13 @@ function punctuate(list: string[], random: () => number): string[] {
 
 export function randomWords(count: number, extras: Extras, random: () => number = Math.random): string[] {
   const list: string[] = []
+  const { level = 'common', phrases } = extras
+  const source = level !== 'phrases' ? wordsByLevel[level] : phrases?.length ? phrases : wordsByLevel.common
   while (list.length < count) {
-    const next =
-      extras.numbers && random() < 0.1 ? randomNumber(random) : pick(wordsByLevel[extras.level ?? 'common'], random)
-    if (next !== list[list.length - 1]) list.push(next)
+    const next = extras.numbers && random() < 0.1 ? randomNumber(random) : pick(source, random)
+    if (next !== list[list.length - 1]) list.push(...next.split(' '))
   }
+  // The last phrase may be too long for what was left.
+  list.length = count
   return extras.punctuation ? punctuate(list, random) : list
 }

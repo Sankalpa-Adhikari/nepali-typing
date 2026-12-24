@@ -18,6 +18,9 @@ async function open() {
     ...(await import('../storage/practice')),
     ...(await import('../storage/texts')),
     ...(await import('../storage/backup')),
+    ...(await import('../storage/falling')),
+    ...(await import('../storage/plan')),
+    ...(await import('../nepali/meanings')),
   }
 }
 
@@ -309,5 +312,115 @@ describe('when the browser has no room', () => {
       },
     })
     expect(app.wasKept(complete(run).id)).toBe(false)
+  })
+})
+
+describe('tests made from the dictionary', () => {
+  it('say what to fetch first, and only once', async () => {
+    const app = await open()
+    expect(app.prepareRun(search('words', 25))).toBeUndefined()
+    const phrases = { ...search('words', 25), level: 'phrases' as const }
+    await app.prepareRun(phrases)
+    expect(app.prepareRun(phrases)).toBeUndefined()
+    const words = app.openRun(phrases)!.words()
+    expect(words).toHaveLength(25)
+    expect(words.every((word) => word && !word.includes(' '))).toBe(true)
+    // All but perhaps the last, which can be cut off.
+    expect(app.findPhrases(app.loadedPhrases()!, words).length).toBeGreaterThan(5)
+  })
+
+  it('are counted, but a personal best only with words', async () => {
+    const app = await open()
+    const phrases = { ...search('words', 25), level: 'phrases' as const }
+    for (const [asked, best] of [
+      [phrases, true],
+      [search('quote', 'meaning'), false],
+    ] as const) {
+      await app.prepareRun(asked)
+      const result = complete(app.openRun(asked))
+      expect([result.notCounted, result.best]).toEqual([undefined, best])
+    }
+    expect(app.resultsStore.get()).toHaveLength(2)
+  })
+
+  it('include the word of the day, which is practice', async () => {
+    const app = await open()
+    await app.prepareRun(search('practice', 'today'))
+    const run = app.openRun(search('practice', 'today'))!
+    expect(run.words()[1]).toBe('-')
+    expect(run.words()).toEqual(run.words())
+    expect(complete(run).notCounted).toBe('practice')
+  })
+})
+
+describe('the daily challenge', () => {
+  it('counts the first time each day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 0, 5, 12) })
+    try {
+      const app = await open()
+      const first = app.openRun(search('challenge'))!
+      expect(complete(first).notCounted).toBeUndefined()
+      const again = app.openRun(search('challenge'))!
+      expect(again.words()).toEqual(first.words())
+      expect(complete(again).notCounted).toBe('repeat')
+      vi.setSystemTime(new Date(2026, 0, 6, 12))
+      const tomorrow = app.openRun(search('challenge'))!
+      expect(tomorrow.words()).not.toEqual(first.words())
+      expect(complete(tomorrow).notCounted).toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('the review', () => {
+  it('opens with the words that are due, or else the usual test', async () => {
+    const app = await open()
+    app.reviewStore.set({ घर: { step: 0, due: '2099-01-01' } })
+    expect(app.openRun(search('practice', 'review'))?.config).toEqual(defaultConfig)
+    app.reviewStore.set({ घर: { step: 0, due: '2020-01-01' } })
+    const run = app.openRun(search('practice', 'review'))!
+    expect(run.words()).toContain('घर')
+    complete(run)
+    expect(app.reviewStore.get().घर?.step).toBe(1)
+  })
+})
+
+describe('a game', () => {
+  it('adds to the day and the review, but not to the history', async () => {
+    const app = await open()
+    const word = { word: 'घर', typed: 'घर', misses: 1, wpm: 0 }
+    const id = app.saveGame({ dailySeconds: 60, accuracy: 100, words: [word] })
+    expect(app.findReward(id)?.total).toBe(30)
+    expect(Object.values(app.daysStore.get())).toEqual([{ seconds: 60, tests: 1, xp: 30 }])
+    expect(app.reviewStore.get()).toHaveProperty('घर')
+    expect(app.resultsStore.get()).toEqual([])
+  })
+})
+
+describe('a backup', () => {
+  it('has the reviews and the best game, and one from before them leaves yours alone', async () => {
+    const app = await open()
+    app.reviewStore.set({ घर: { step: 1, due: '2026-01-05' } })
+    app.fallingStore.set({ best: 80, pool: 'weak' })
+    const file = app.createBackup()
+    app.reviewStore.set({})
+    app.fallingStore.set({ best: 90, pool: 'common' })
+    app.applyBackup(app.readBackup(file)!)
+    expect(app.reviewStore.get()).toEqual({ घर: { step: 1, due: '2026-01-05' } })
+    expect(app.fallingStore.get()).toEqual({ best: 90, pool: 'weak' })
+    app.applyBackup(app.readBackup(JSON.stringify({ app: 'nepali-typing', version: 1 }))!)
+    expect(app.reviewStore.get()).toHaveProperty('घर')
+    expect(app.fallingStore.get().best).toBe(90)
+  })
+
+  it('or storage with nonsense in it does no harm', async () => {
+    put('reviews', { घर: { step: 'a', due: 5 }, पानी: { step: 0, due: '2026-01-05' } })
+    put('plan', { day: 5, done: 'weak' })
+    put('falling', { best: 'high', pool: 'gone' })
+    const app = await open()
+    expect(Object.keys(app.reviewStore.get())).toEqual(['पानी'])
+    expect(app.planStore.get().done).toEqual([])
+    expect(app.fallingStore.get()).toEqual({ best: 0, pool: 'common' })
   })
 })

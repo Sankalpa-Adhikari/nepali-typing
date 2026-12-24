@@ -43,3 +43,7 @@ export function normalizeNepali(text: string): { text: string; changes: string[]
   }
   return { text: tidyJoiners(result), changes: [...changes] }
 }
+
+/** A word without the punctuation around it, as it would be in a word list. */
+export const bareWord = (text: string) =>
+  text.replace(/^[^\u0900-\u0963\u0971-\u097f]+|[^\u0900-\u0963\u0971-\u097f\u200c\u200d]+$/g, '')

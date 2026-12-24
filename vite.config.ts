@@ -16,7 +16,11 @@ export default defineConfig({
     VitePWA({
       // A new version waits until it's accepted in <UpdateNotice>: reloading by itself could end a test.
       registerType: 'prompt',
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,svg,png}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2,svg,png}'],
+        // The meanings of all the words come to almost 3 MB, though only a fifth of that is downloaded.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+      },
       manifest: {
         name: 'Nepali typing test',
         short_name: 'टाइपिङ',

@@ -1,11 +1,12 @@
 import * as stylex from '@stylexjs/stylex'
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
 import { RotateCcw } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { Suspense, use, useRef, useState } from 'react'
 import { ConfigBar } from '../components/ConfigBar'
 import { Keyboard } from '../components/Keyboard'
 import { LessonHeader } from '../components/LessonHeader'
 import { TypingArea } from '../components/TypingArea'
+import { findMeaning, useMeanings } from '../nepali/meanings'
 import { keyStatsStore } from '../storage/practice'
 import { settingsStore } from '../storage/settings'
 import { useStore } from '../storage/store'
@@ -13,7 +14,7 @@ import { findLesson, parseConfig, type TestConfig, type TestSearch, toSearch } f
 import { nextChar } from '../test/engine'
 import { useFocusMode, useSetFocusMode } from '../test/focus-mode'
 import { weakKeys } from '../test/keys'
-import { chooseUsualTest, openRun, type Run } from '../test/run'
+import { chooseUsualTest, openRun, prepareRun, type Run } from '../test/run'
 import { useTypingTest } from '../test/useTypingTest'
 import { colors, font, media, radius, space } from '../tokens.stylex'
 
@@ -28,11 +29,18 @@ export const Route = createFileRoute('/')({
 
 function TestPage() {
   const search = Route.useSearch()
-  // A new key is a new run: whenever something else is asked for in this tab.
-  return <OpenRun key={JSON.stringify(search)} search={search} />
+  return (
+    // Some tests are made from the dictionary, which has to be fetched first.
+    <Suspense>
+      {/* A new key is a new run: whenever something else is asked for in this tab. */}
+      <OpenRun key={JSON.stringify(search)} search={search} />
+    </Suspense>
+  )
 }
 
 function OpenRun({ search }: { search: TestSearch }) {
+  const [waiting] = useState(() => prepareRun(search))
+  if (waiting) use(waiting)
   const [run] = useState(() => openRun(search))
   return run ? <Test run={run} /> : <Navigate to="/custom" replace />
 }
@@ -63,6 +71,10 @@ function Test({ run }: { run: Run }) {
     config.mode === 'time'
       ? `${config.amount - state.samples.length}`
       : `${state.typed.length - 1}/${state.words.length}`
+  const learning = config.mode === 'lesson' || config.mode === 'practice'
+  const { meanings } = useMeanings(settings.meanings && learning)
+  const word = state.words[state.typed.length - 1]
+  const meaning = settings.meanings && learning && meanings && word ? findMeaning(meanings, word)?.senses[0] : undefined
   const wpm = state.samples.at(-1)?.wpm
 
   // Rules that are easy to forget about, and then look like a bug.
@@ -94,6 +106,12 @@ function Test({ run }: { run: Run }) {
           <p {...stylex.props(styles.layer, styles.notes, styles.fades, running && styles.faded)}>
             {notes.join(' · ')}
           </p>
+          {/* Beside the live figures, on one line, so the words and the keyboard stay where they are. */}
+          {meaning && (running || notes.length === 0) && (
+            <p lang="ne" title={meaning} {...stylex.props(styles.layer, styles.meaning)}>
+              {meaning}
+            </p>
+          )}
         </div>
         <TypingArea
           state={state}
@@ -133,9 +151,22 @@ const styles = stylex.create({
   lesson: { gap: space[3] },
   fades: { transitionProperty: 'opacity', transitionDuration: '200ms' },
   faded: { opacity: { default: 0, ':focus-within': 1 } },
-  above: { display: 'grid', alignItems: 'center', minHeight: 42 },
+  above: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', alignItems: 'center', minHeight: 42 },
   layer: { gridArea: '1 / 1' },
   notes: { margin: 0, textAlign: 'center', fontSize: font.sm, color: colors.muted },
+  meaning: {
+    minWidth: 0,
+    margin: 0,
+    paddingLeft: { default: 220, [media.narrow]: 130 },
+    paddingRight: { default: 220, [media.narrow]: 0 },
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    textAlign: 'center',
+    fontSize: font.base,
+    lineHeight: 1.7,
+    color: colors.muted,
+  },
   live: {
     display: 'flex',
     alignItems: 'baseline',

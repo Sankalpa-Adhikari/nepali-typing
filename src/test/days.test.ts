@@ -2,19 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { addTest, calendarWeeks, dayKey, type Days, formatDuration, mergeDays, streaks } from './days'
 import { at } from '../util'
 
-const day = { seconds: 60, tests: 1 }
+const day = { seconds: 60, tests: 1, xp: 20 }
 const on = (...keys: string[]): Days => Object.fromEntries(keys.map((key) => [key, day]))
 
 describe('days', () => {
   it('adds tests up by local date', () => {
-    let days = addTest({}, new Date(2026, 0, 31, 23, 59), 30)
-    days = addTest(days, new Date(2026, 0, 31, 0, 1), 15)
-    days = addTest(days, new Date(2026, 1, 1, 0, 0), 10)
-    expect(days).toEqual({ '2026-01-31': { seconds: 45, tests: 2 }, '2026-02-01': { seconds: 10, tests: 1 } })
+    let days = addTest({}, new Date(2026, 0, 31, 23, 59), { seconds: 30, xp: 9 })
+    days = addTest(days, new Date(2026, 0, 31, 0, 1), { seconds: 15, xp: 4 })
+    days = addTest(days, new Date(2026, 1, 1, 0, 0), { seconds: 10, xp: 3 })
+    expect(days).toEqual({
+      '2026-01-31': { seconds: 45, tests: 2, xp: 13 },
+      '2026-02-01': { seconds: 10, tests: 1, xp: 3 },
+    })
   })
 
   it('merges without counting twice', () => {
-    const a: Days = { '2026-01-01': { seconds: 90, tests: 2 }, '2026-01-02': day }
+    const a: Days = { '2026-01-01': { seconds: 90, tests: 2, xp: 35 }, '2026-01-02': day }
     const b: Days = { '2026-01-01': day, '2026-01-03': day }
     expect(mergeDays(a, b)).toEqual({ ...a, '2026-01-03': day })
     expect(mergeDays(a, a)).toEqual(a)

@@ -45,6 +45,165 @@ test('a wrong word is listed, and can be practised', async ({ page }) => {
   expect(await shownWords(page)).toContain(words[4])
 })
 
+test('a word of a result shows what it means', async ({ page }) => {
+  await page.goto('/?mode=words&amount=10&level=extended')
+  await typeTest(page)
+  await page.locator('p[lang=ne] > button').first().click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('Loading…')).toBeHidden()
+  await expect(dialog.getByText("couldn't be loaded")).toBeHidden()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toBeHidden()
+})
+
+test('a missed word is due for review the next day', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-03-01T12:00:00'))
+  await page.goto('/?mode=words&amount=10')
+  const words = await typeTest(page, (word, i) => (i === 4 ? `${word}क` : word))
+  await expect(page).toHaveURL(/\/results\//)
+  await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  const review = page.getByRole('region', { name: 'Review' })
+  await expect(review.getByText('Nothing is due today. 1 word comes back later.')).toBeVisible()
+
+  await page.clock.setFixedTime(new Date('2026-03-02T12:00:00'))
+  await page.reload()
+  await review.getByRole('link', { name: 'Review 1 word' }).click()
+  expect(await typeTest(page)).toContain(words[4])
+  await expect(page.getByRole('heading', { name: 'Result: practice, review' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Take a test' })).toBeFocused()
+  await page.goto('/practice')
+  await expect(review.getByText('Nothing is due today. 1 word comes back later.')).toBeVisible()
+})
+
+test('the daily plan leads from step to step', async ({ page }) => {
+  // Something to review, and enough words that some key is pressed the five times it takes to be judged.
+  await page.clock.setFixedTime(new Date('2026-03-01T12:00:00'))
+  await page.goto('/?mode=words&amount=25')
+  await typeTest(page, (word, i) => (i === 4 ? `${word}क` : word))
+  await expect(page).toHaveURL(/\/results\//)
+  await page.clock.setFixedTime(new Date('2026-03-02T12:00:00'))
+  await page.goto('/practice')
+  const plan = page.getByRole('region', { name: "Today's plan" })
+  await expect(plan.getByRole('listitem')).toHaveCount(3)
+
+  await plan.getByRole('link', { name: 'Start' }).click()
+  await typeTest(page)
+  const next = page.getByRole('link', { name: /^Continue: / })
+  await expect(next).toHaveText('Continue: Weak keys')
+  await expect(next).toBeFocused()
+  await next.click()
+  await typeTest(page)
+  await expect(next).toHaveText(/^Continue: Lesson: /)
+  await next.click()
+  await typeTest(page)
+  await expect(page.getByText("Today's plan is done.")).toBeVisible()
+  await page.getByRole('link', { name: 'Back to practice' }).click()
+  await expect(plan.getByText('All done for today.')).toBeVisible()
+})
+
+test('a guessing game is played to the end, and earns XP', async ({ page }) => {
+  await page.goto('/guess?kind=meaning')
+  const input = page.getByRole('textbox', { name: 'Type the word' })
+  await expect(input).toBeFocused()
+  for (let round = 1; round <= 10; round++) {
+    await expect(page.getByText(`${round} of 10`)).toBeVisible()
+    await page.getByRole('button', { name: 'Show the word' }).click()
+    await expect(input).toBeFocused()
+    const word = (await page.getByTestId('answer').textContent())!
+    for (const char of word) await page.keyboard.insertText(char)
+    await expect(page.getByText('Right! Press Space to go on.')).toBeVisible()
+    await page.keyboard.press('Space')
+  }
+  await expect(page.getByRole('heading', { name: 'Guess the word: 0 of 10 right' })).toBeVisible()
+  await expect(page.getByText('Shown', { exact: true })).toHaveCount(10)
+  await page.getByRole('button', { name: 'Play again' }).click()
+  await expect(page.getByText('1 of 10')).toBeVisible()
+  await page.goto('/practice')
+  await expect(page.getByText('Nothing is due today. 10 words come back later.')).toBeVisible()
+})
+
+test('a spelling is filled in by choosing one of the letters', async ({ page }) => {
+  await page.goto('/guess?kind=spelling')
+  await expect(page.getByRole('textbox', { name: 'Type the word' })).toBeFocused()
+  const spellings = await page.locator('span[lang=ne]:has(> span > span)').evaluate((choice) => {
+    const [before, , after] = [...choice.childNodes].map((node) => node.textContent ?? '')
+    const box = choice.querySelector('span')!
+    const isFirst = choice.firstChild === box
+    return [...box.children].map((option) =>
+      isFirst
+        ? option.textContent + (choice.childNodes[1]?.textContent ?? '')
+        : before + option.textContent + (after ?? ''),
+    )
+  })
+  for (const spelling of spellings) {
+    for (const char of spelling) await page.keyboard.insertText(char)
+    if (await page.getByText('Right! Press Space to go on.').isVisible()) return
+    await expect(page.getByText('Not that one. Try again.')).toBeVisible()
+    await page.keyboard.press('Space')
+  }
+  throw new Error(`None of these was taken: ${spellings.join(' ')}`)
+})
+
+test('a test can be made of phrases or of meanings', async ({ page }) => {
+  await page.goto('/?mode=words&amount=10')
+  await page.getByText('Phrases', { exact: true }).first().click()
+  await expect(page).toHaveURL(/level=phrases/)
+  await typeTest(page)
+  await expect(page.getByRole('heading', { name: 'Result: 10 words, phrases' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'What the phrases mean' })).toBeVisible()
+
+  await page.goto('/?mode=quote&amount=meaning')
+  expect((await typeTest(page))[1]).toBe('-')
+  await expect(page.getByRole('heading', { name: 'Result: word meaning' })).toBeVisible()
+})
+
+test('the daily challenge counts once, and can be copied', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/practice')
+  const card = page.getByRole('region', { name: 'Daily challenge' })
+  await card.getByRole('link', { name: 'Start' }).click()
+  const words = await typeTest(page)
+  await page.getByRole('button', { name: 'Copy result' }).click()
+  await expect(page.getByText('Copied.')).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /^टाइपिङ daily challenge, .+: \d+ WPM, 100% accuracy\nhttp.+\/\?mode=challenge$/,
+  )
+
+  await page.goto('/practice')
+  await expect(card.getByText(/^Today: \d+ WPM, 100%$/)).toBeVisible()
+  await card.getByRole('link', { name: 'Type it again' }).click()
+  expect(await typeTest(page)).toEqual(words)
+  await expect(page.getByText(/^Not saved to your history/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy result' })).toBeHidden()
+})
+
+test('falling words are caught by typing them', async ({ page }) => {
+  await page.goto('/falling')
+  await page.getByLabel('Words').selectOption({ label: 'Family' })
+  await page.getByRole('button', { name: 'Start' }).click()
+  await expect(page.getByRole('textbox', { name: 'Type the falling words' })).toBeFocused()
+  for (let i = 0; i < 3; i++) {
+    const word = (await page.locator('[data-falling]').first().textContent())!
+    for (const char of word) await page.keyboard.insertText(char)
+    await expect(page.locator('[data-falling]').filter({ hasText: new RegExp(`^${word}$`) })).toHaveCount(0)
+  }
+  await page.keyboard.press('Escape')
+  await expect(page.getByText(/^Paused/)).toBeVisible()
+  await page.getByRole('button', { name: 'End game' }).click()
+  await expect(page.getByText('Your best score so far.')).toBeVisible()
+  await expect(page.getByText('Words caught')).toBeVisible()
+  await page.goto('/practice')
+  await expect(page.getByText(/^Your best: [1-9]/)).toBeVisible()
+})
+
+test('a lesson can show what its words mean', async ({ page }) => {
+  await page.goto('/settings')
+  await page.getByRole('switch', { name: 'Word meanings' }).click()
+  await page.goto('/?mode=lesson&amount=topic-family')
+  await expect(page.locator('main p[lang=ne][title]')).toBeVisible()
+})
+
 test('an English keyboard types the Romanized layout', async ({ page }) => {
   await page.goto('/?mode=lesson&amount=first')
   const keys: Record<string, string> = { क: 'k', न: 'n', म: 'm', 'ा': 'a' }
@@ -59,6 +218,55 @@ test('an English keyboard types the Romanized layout', async ({ page }) => {
   await page.getByRole('link', { name: 'Repeat lesson' }).click()
   await typeTest(page, (word, i) => (i < words.length - 1 ? `${word}ह` : word))
   await expect(page.getByText("Below 90% this time. You've already passed this lesson.")).toBeVisible()
+})
+
+test('a lesson earns stars and XP, which are celebrated once', async ({ page }) => {
+  await page.goto('/?mode=lesson&amount=first-keys')
+  await typeTest(page)
+  const reward = page.getByRole('region', { name: 'Reward' })
+  await expect(page.getByRole('img', { name: '3 of 3 stars' })).toBeVisible()
+  await expect(reward.getByText('30 for 3 new stars')).toBeVisible()
+  await expect(reward.getByText('Streak started')).toBeVisible()
+  await expect(page.locator('[data-confetti]')).toBeAttached()
+  // Enter goes on, celebration or not.
+  await expect(page.getByRole('link', { name: 'Next lesson' })).toBeFocused()
+  const status = page.getByRole('banner').getByRole('link', { name: /^Streak: 1 day, today: [1-9]\d* of 100 XP$/ })
+  await expect(status).toBeVisible()
+
+  await page.getByRole('link', { name: 'All lessons' }).click()
+  await expect(page.getByText('3 of 60 stars')).toBeVisible()
+  await expect(page.getByText('Continue', { exact: true })).toBeVisible()
+  await page.goBack()
+  await expect(reward).toBeVisible()
+  await expect(page.locator('[data-confetti]')).toHaveCount(0)
+
+  await page.goto('/settings')
+  await expect(status).toBeVisible()
+  await page.getByText('Off', { exact: true }).last().click()
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Streak: 1 day', exact: true })).toBeVisible()
+})
+
+test('one path joins all of the lessons, on wide and narrow screens', async ({ page }) => {
+  await page.goto('/lessons')
+  const lessons = page.getByRole('main').getByRole('listitem')
+  const road = page.locator('main svg:has(path + path):not([class*=lucide]) > path')
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(lessons).toHaveCount(84)
+    await expect(road).toHaveCount(83)
+    // Each part starts where the one before it ends.
+    await expect
+      .poll(() =>
+        road.evaluateAll((parts) => {
+          const ends = (parts as SVGPathElement[]).map((part) => {
+            const [start, end] = [part.getPointAtLength(0), part.getPointAtLength(part.getTotalLength())]
+            return [start.x, start.y, end.x, end.y]
+          })
+          return ends.slice(1).every(([x, y], i) => Math.hypot(x! - ends[i]![2]!, y! - ends[i]![3]!) < 1)
+        }),
+      )
+      .toBe(true)
+  }
 })
 
 test('a key with the wrong Shift is refused until something else is pressed', async ({ page }) => {
@@ -191,6 +399,9 @@ test.describe('once visited', () => {
     await page.goto('/?mode=words&amount=10')
     await typeTest(page)
     await expect(page.getByRole('heading', { name: 'Result: 10 words' })).toBeVisible()
+    await page.locator('p[lang=ne] > button').first().click()
+    await expect(page.getByRole('dialog').getByText('Loading…')).toBeHidden()
+    await expect(page.getByText("couldn't be loaded")).toBeHidden()
     await page.goto('/history')
     await expect(page.getByRole('heading', { name: 'History' })).toBeVisible()
     await page.getByRole('link', { name: 'Keys' }).click()

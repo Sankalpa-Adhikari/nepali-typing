@@ -4,16 +4,25 @@ import { type WordLevel, wordLevels } from '../nepali/words'
 import { at } from '../util'
 
 export const modes = ['time', 'words', 'quote', 'custom'] as const
-/** The last two aren't chosen in the config bar, but started from their own pages. */
-export type Mode = (typeof modes)[number] | 'practice' | 'lesson'
+/** The last three aren't chosen in the config bar, but started from their own pages. */
+export type Mode = (typeof modes)[number] | 'practice' | 'lesson' | 'challenge'
 
-export const practiceKinds = ['missed', 'weak'] as const
+export const practiceKinds = ['missed', 'weak', 'review', 'today'] as const
 export type PracticeKind = (typeof practiceKinds)[number]
+export const practiceNames: Record<PracticeKind, string> = {
+  missed: 'practice, missed words',
+  weak: 'practice, weak keys',
+  review: 'practice, review',
+  today: 'word of the day',
+}
+
+/** Besides quotes, there are the meanings of words from the dictionary. */
+export type QuoteKind = QuoteLength | 'meaning'
 
 export const amounts = {
   time: [15, 30, 60, 120],
   words: [10, 25, 50, 100],
-  quote: ['short', 'medium', 'long'] satisfies QuoteLength[],
+  quote: ['short', 'medium', 'long', 'meaning'] satisfies QuoteKind[],
 } as const
 
 /** What can be entered instead of one of the amounts above. */
@@ -32,12 +41,14 @@ export type TestConfig = Content &
   (
     | { mode: 'time'; amount: number }
     | { mode: 'words'; amount: number }
-    | { mode: 'quote'; amount: QuoteLength }
+    | { mode: 'quote'; amount: QuoteKind }
     /** The amount is the text's id; null is the text used last. */
     | { mode: 'custom'; amount: string | null }
     | { mode: 'practice'; amount: PracticeKind }
     /** The amount is the lesson's id. */
     | { mode: 'lesson'; amount: string }
+    /** The words of the day it's opened on. */
+    | { mode: 'challenge'; amount: null }
   )
 
 /** The config as URL search params. Everything is optional: a bare "/" means "same as last time". */
@@ -80,6 +91,8 @@ export function makeConfig(
       return { ...rest, mode, amount: practiceKinds.find((a) => a === amount) ?? 'weak' }
     case 'lesson':
       return { ...rest, mode, amount: findLesson(amount).id }
+    case 'challenge':
+      return { ...rest, mode, amount: null }
   }
 }
 
@@ -88,7 +101,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 /** Reads a config from anything: a URL, or what an older version saved. */
 export function parseConfig(raw: unknown): TestConfig | undefined {
   if (!isRecord(raw)) return undefined
-  const mode = ([...modes, 'practice', 'lesson'] as const).find((m) => m === raw.mode)
+  const mode = ([...modes, 'practice', 'lesson', 'challenge'] as const).find((m) => m === raw.mode)
   return (
     mode &&
     makeConfig(mode, raw.amount, {
@@ -124,9 +137,10 @@ export function describeConfig({ mode, amount, punctuation, numbers, level }: Te
   const name = {
     time: `${amount} seconds`,
     words: `${amount} words`,
-    quote: `${amount} quote`,
+    quote: amount === 'meaning' ? 'word meaning' : `${amount} quote`,
     custom: 'custom text',
-    practice: amount === 'missed' ? 'practice, missed words' : 'practice, weak keys',
+    practice: practiceNames[amount as PracticeKind],
+    challenge: 'daily challenge',
     lesson: `lesson, ${findLesson(amount).title}`,
   }[mode]
   if (!usesWords(mode)) return name
@@ -134,6 +148,7 @@ export function describeConfig({ mode, amount, punctuation, numbers, level }: Te
     name,
     level === 'extended' && 'extended list',
     level === 'hard' && 'hard conjuncts',
+    level === 'phrases' && 'phrases',
     punctuation && 'punctuation',
     numbers && 'numbers',
   ]

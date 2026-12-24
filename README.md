@@ -35,11 +35,36 @@ When hosting `dist/`, send unknown paths to `index.html`, so that links such as 
 
 ## Words
 
-Time and words tests use one of three lists: **Common** (everyday words), **Extended** (about 2,000 words, including rarer letters such as ऋ, ऐ and ञ) or **Hard conjuncts** (words like राष्ट्र and स्वास्थ्य). Each has its own personal bests. Lessons and key practice pick from the extended list.
+Time and words tests use one of four lists: **Common** (everyday words), **Extended** (about 10,700 words, including rarer letters such as ऋ, ऐ and ञ), **Hard conjuncts** (words like राष्ट्र and स्वास्थ्य) or **Phrases** (about 2,350 expressions such as गाँठो फुक्नु, with their meanings on the result page). Each has its own personal bests. Lessons and key practice pick from the extended list.
 
 ## Lessons
 
-19 lessons teach the layout a few keys at a time, from क न म ा to conjuncts, the forms of र, punctuation and digits. Each starts with made-up syllables for the new keys, then uses real words that need only the keys taught so far. 90% accuracy passes. The lesson plan is in `src/nepali/lessons.ts`; words added to the word list show up in lessons by themselves.
+84 lessons teach the layout a few keys at a time, from क न म ा through every vowel and consonant of the alphabet to conjuncts, the forms of र, punctuation and digits, then go on to harder conjuncts, letters that are easy to confuse, and everyday topics such as food and animals. Each starts with made-up syllables for the new keys, then uses real words that need only the keys taught so far. 90% accuracy passes and earns a star, 95% earns two and 98% three. Stars come from your best attempt, so you never lose them. Every lesson is open from the start. The lesson plan is in `src/nepali/lessons.ts`; words added to the word list show up in lessons by themselves.
+
+## Practice
+
+The Practice page has:
+
+- **Today's plan:** review, weak keys and the next lesson, one after the other. It leaves out what there is nothing to do for.
+- **Daily challenge:** 30 words that are the same for everyone on that day. The first try is saved to the history, and can be copied as text to send to friends.
+- **Word of the day:** type a word and what it means.
+- **Review:** words you got wrong, in any test, lesson or game, come back after 1, 3 and 7 days until you type them right each time.
+- **Guess the word** and **Fill in the spelling:** type a word from its meaning, or choose between letters that sound alike, such as ि and ी.
+- **Falling words:** type each word before it lands. With reduced motion turned on in your system, the words stay still and count down instead.
+
+Games earn XP and count as daily time, but aren't tests, so they stay out of the history.
+
+## Meanings
+
+Select a word on the result page to see what it means. A setting shows the meaning of each word during lessons and practice, and the quote length "Meaning" has you type one. All of it is in Nepali, from the Nepali Brihat Sabdakosh.
+
+`scripts/dictionary.py` makes the data from the dictionary's spreadsheet, which isn't in this repository. Run it again after changing the word list:
+
+```sh
+python3 scripts/dictionary.py nepali-brihat-sabdakosh.xlsx
+```
+
+The dictionary lists the senses of a word by alphabet. The script puts the likely main one first, which is a guess and sometimes wrong.
 
 ## Learning from mistakes
 
@@ -68,6 +93,14 @@ Turn it on in Settings to race a second, fainter caret. It moves at your best or
 
 History shows the time typed today, your streak of days in a row and a calendar of the past year. Everything you finish counts, including lessons, practice and repeats. If you pause for more than 10 seconds during a test, only the first 10 count. A streak stands until a whole day passes without typing.
 
+## XP and the daily goal
+
+- Everything that counts as daily time earns **XP**: 20 per minute, times your accuracy, and half as much again from 95% accuracy.
+- Each new star in a lesson earns 10 more.
+- The ring at the top fills up to your **daily goal**: 50, 100, 200 or 400 XP, or none, chosen in Settings. The streak doesn't depend on it.
+
+You can only gain: mistakes cost nothing. The rules are in `src/test/rewards.ts`.
+
 ## Where things are
 
 - `src/nepali/`: the keyboard layout, word list, quotes, and the code that splits Devanagari into drawable clusters
@@ -76,7 +109,7 @@ History shows the time typed today, your streak of days in a row and a calendar 
 - `src/components/`, `src/routes/`: the interface
 - `e2e/`: browser tests; the unit tests are next to the code they test
 
-To add words or quotes, edit `src/nepali/words.ts` or `src/nepali/quotes.ts` and run `bun run test`. The tests catch duplicates, misplaced vowel signs and characters the layout can't type, but not misspellings.
+To add words or quotes, edit `src/nepali/words.ts` or `src/nepali/quotes.ts` and run `bun run test`. The tests catch duplicates, misplaced vowel signs and characters the layout can't type, but not misspellings. `src/nepali/dictionary-words.ts` has the everyday headwords of the _Nepali Brihat Shabdakosh_, whose spelling the words and quotes follow.
 
 ## How it scores
 

@@ -1,6 +1,7 @@
 import { mergeDays } from '../test/days'
 import { daysFromResults, daysStore, mergeResults, resultsStore, type Result } from './results'
-import { keyStatsStore, lessonsStore } from './practice'
+import { fallingStore } from './falling'
+import { keyStatsStore, lessonsStore, reviewStore } from './practice'
 import { configStore, settingsStore } from './settings'
 import { fromOldText, textsStore } from './texts'
 import { isRecord } from './store'
@@ -17,6 +18,8 @@ export function createBackup(): string {
     texts: textsStore.get(),
     keys: keyStatsStore.get(),
     lessons: lessonsStore.get(),
+    reviews: reviewStore.get(),
+    falling: fallingStore.get(),
     days: daysStore.get(),
     results: resultsStore.get(),
   })
@@ -59,6 +62,11 @@ export function applyBackup({ raw, results }: Backup): boolean {
   if ('config' in raw) kept.push(configStore.set(configStore.parse(raw.config)))
   if ('keys' in raw) kept.push(keyStatsStore.set(keyStatsStore.parse(raw.keys)))
   if ('lessons' in raw) kept.push(lessonsStore.set(lessonsStore.parse(raw.lessons)))
+  if ('reviews' in raw) kept.push(reviewStore.set(reviewStore.parse(raw.reviews)))
+  if ('falling' in raw) {
+    const theirs = fallingStore.parse(raw.falling)
+    kept.push(fallingStore.set({ ...theirs, best: Math.max(theirs.best, fallingStore.get().best) }))
+  }
   // Texts are added to yours, and one that both have comes from the file.
   const texts = Array.isArray(raw.texts)
     ? textsStore.parse(raw.texts)

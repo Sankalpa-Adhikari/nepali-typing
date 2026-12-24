@@ -4,14 +4,23 @@ import { Trophy } from 'lucide-react'
 import { LineChart } from '../components/LineChart'
 import { focusOnMount } from '../components/focus-on-mount'
 import { LessonOutcome } from '../components/LessonOutcome'
+import { CopyResult } from '../components/CopyResult'
+import { PhraseList } from '../components/PhraseList'
+import { PlanNext } from '../components/PlanNext'
+import { RewardPanel } from '../components/RewardPanel'
 import { WordReview } from '../components/WordReview'
 import { buttonStyles } from '../components/button-styles'
 import { PageTitle, Stat } from '../components/ui'
-import { describeResult, findResult, personalBests, resultsStore } from '../storage/results'
+import { describeResult, findResult, findReward, personalBests, resultsStore } from '../storage/results'
+import { usePlan } from '../storage/plan'
+import { reviewStore } from '../storage/practice'
 import { useStore } from '../storage/store'
 import { textsStore } from '../storage/texts'
+import { stepOf } from '../test/plan'
+import { dueWords } from '../test/schedule'
 import { currentPart } from '../test/texts'
 import { wasKept } from '../test/run'
+import { useToday } from '../test/useToday'
 import { shownAccuracy } from '../test/stats'
 import { toSearch, usesWords } from '../test/config'
 import { kindOf, notCountedNotes } from '../test/counting'
@@ -22,7 +31,7 @@ export const Route = createFileRoute('/results/$resultId')({
     const results = resultsStore.get()
     const result = findResult(params.resultId)
     if (!result) throw notFound()
-    return { result, best: personalBests(results).get(kindOf(result).id) }
+    return { result, reward: findReward(result.id), best: personalBests(results).get(kindOf(result).id) }
   },
   component: ResultPage,
   notFoundComponent: () => (
@@ -40,22 +49,35 @@ export const Route = createFileRoute('/results/$resultId')({
 })
 
 function ResultPage() {
-  const { result, best } = Route.useLoaderData()
+  const { result, reward, best } = Route.useLoaderData()
   const { characters, samples } = result
   const texts = useStore(textsStore)
   const custom = texts.find((t) => t.id === result.config.amount)
   const textGone = result.config.mode === 'custom' && !custom
   const part = custom && currentPart(custom)
-  const next =
-    result.config.mode === 'practice'
-      ? 'Practise again'
-      : !part
-        ? 'Next test'
-        : part.count === 1
-          ? 'Type it again'
-          : part.number > 1
-            ? `Continue with part ${part.number}`
-            : 'Start from part 1'
+  const reviews = useStore(reviewStore)
+  const reviewed = result.config.mode === 'practice' && result.config.amount === 'review'
+  // The words typed right won't be due again today.
+  const today = useToday()
+  const reviewDone = reviewed && dueWords(reviews, today).length === 0
+  const next = reviewed
+    ? reviewDone
+      ? 'Take a test'
+      : 'Review more words'
+    : result.config.mode === 'challenge' || result.config.amount === 'today'
+      ? 'Type it again'
+      : result.config.mode === 'practice'
+        ? 'Practise again'
+        : !part
+          ? 'Next test'
+          : part.count === 1
+            ? 'Type it again'
+            : part.number > 1
+              ? `Continue with part ${part.number}`
+              : 'Start from part 1'
+  const plan = usePlan()
+  // Only after one of its steps. A lesson that wasn't passed stays the thing to do.
+  const inPlan = plan.started && stepOf(result.config, result.accuracy) !== undefined
   // A short custom text is the same every time anyway. Older results no longer have their words.
   const canRepeat =
     Boolean(result.words?.length) &&
@@ -75,7 +97,12 @@ function ResultPage() {
           </span>
         )}
       </div>
-      {result.config.mode === 'lesson' && <LessonOutcome lessonId={result.config.amount} accuracy={result.accuracy} />}
+      {reward && <RewardPanel key={result.id} resultId={result.id} reward={reward} />}
+      {result.config.mode === 'lesson' && (
+        <LessonOutcome lessonId={result.config.amount} accuracy={result.accuracy} quiet={inPlan} />
+      )}
+      {result.config.mode === 'challenge' && !result.notCounted && <CopyResult result={result} />}
+      {inPlan && <PlanNext next={plan.next} />}
       {!wasKept(result.id) && (
         <p role="alert" {...stylex.props(styles.notCounted)}>
           The browser's storage is full or blocked, so this will be lost when you close the page.
@@ -124,13 +151,13 @@ function ResultPage() {
           <Link
             to="/"
             // Without its text, the usual test rather than some other text.
-            search={textGone ? {} : toSearch(result.config)}
-            ref={focusOnMount}
-            {...stylex.props(buttonStyles.base, buttonStyles.primary)}
+            search={textGone || reviewDone ? {} : toSearch(result.config)}
+            ref={inPlan ? undefined : focusOnMount}
+            {...stylex.props(buttonStyles.base, inPlan ? buttonStyles.quiet : buttonStyles.primary)}
           >
             {next}
           </Link>
-          {result.config.mode === 'practice' && (
+          {(result.config.mode === 'practice' || result.config.mode === 'challenge') && !reviewDone && (
             <Link to="/" {...stylex.props(buttonStyles.base, buttonStyles.quiet)}>
               Back to tests
             </Link>
@@ -148,6 +175,9 @@ function ResultPage() {
             History
           </Link>
         </div>
+      )}
+      {result.config.level === 'phrases' && usesWords(result.config.mode) && result.words && (
+        <PhraseList words={result.words.map(({ word }) => word)} />
       )}
       <WordReview words={result.words} />
     </div>

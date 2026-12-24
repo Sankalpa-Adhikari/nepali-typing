@@ -164,7 +164,8 @@ function HistoryPage() {
 function ClearHistory({ count }: { count: number }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const results = count === 1 ? 'your only result' : `all ${count.toLocaleString('en')} results`
-  const what = count === 0 ? 'your daily progress' : `${results}, your personal bests and your daily progress`
+  const what =
+    count === 0 ? 'your daily progress and XP' : `${results}, your personal bests, your daily progress and your XP`
   return (
     <>
       <Button look="danger" onClick={() => dialog.current?.showModal()}>

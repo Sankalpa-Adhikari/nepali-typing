@@ -63,7 +63,7 @@ const styles = stylex.create({
     color: { default: colors.accent, ':hover': colors.accent },
     fontWeight: 600,
   },
-  plain: { paddingInline: 10 },
+  plain: { paddingInline: 8 },
   raised: { backgroundColor: colors.background },
   radio: { position: 'absolute', inset: 0, margin: 0, opacity: 0, cursor: 'pointer' },
 })

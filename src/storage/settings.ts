@@ -1,6 +1,7 @@
 import { defaultConfig, canBeUsual, parseConfig } from '../test/config'
 import { type MistakeRule, mistakeRules } from '../test/engine'
 import { isPaceWpm, type Pace, paces } from '../test/pace'
+import { type Goal, goals } from '../test/rewards'
 import { createStore, isRecord } from './store'
 
 export const themes = ['system', 'light', 'dark', 'lokta', 'phewa'] as const
@@ -8,6 +9,8 @@ export type Theme = (typeof themes)[number]
 
 export const fontSizes = ['small', 'medium', 'large'] as const
 export type FontSize = (typeof fontSizes)[number]
+
+export const goalNames = Object.keys(goals) as Goal[]
 
 export type Settings = {
   theme: Theme
@@ -17,12 +20,15 @@ export type Settings = {
   keyboard: boolean
   /** Show what was typed under a mistake. */
   showTypos: boolean
+  /** Show what the current word means in lessons and practice. */
+  meanings: boolean
   mistakes: MistakeRule
   /** Refuse a key pressed with the Shift on its own side. */
   oppositeShift: boolean
   pace: Pace
   /** The speed for the pace `custom`. */
   paceWpm: number
+  dailyGoal: Goal
 }
 
 export const defaultSettings: Settings = {
@@ -32,15 +38,17 @@ export const defaultSettings: Settings = {
   liveWpm: true,
   keyboard: true,
   showTypos: true,
+  meanings: false,
   mistakes: 'free',
   oppositeShift: false,
   pace: 'off',
   paceWpm: 30,
+  dailyGoal: 'regular',
 }
 
 export const settingsStore = createStore<Settings>('settings', (raw) => {
   if (!isRecord(raw)) return defaultSettings
-  const flag = (key: 'smoothCaret' | 'liveWpm' | 'keyboard' | 'showTypos' | 'oppositeShift') =>
+  const flag = (key: 'smoothCaret' | 'liveWpm' | 'keyboard' | 'showTypos' | 'meanings' | 'oppositeShift') =>
     typeof raw[key] === 'boolean' ? raw[key] : defaultSettings[key]
   return {
     theme: themes.find((t) => t === raw.theme) ?? defaultSettings.theme,
@@ -49,10 +57,12 @@ export const settingsStore = createStore<Settings>('settings', (raw) => {
     liveWpm: flag('liveWpm'),
     keyboard: flag('keyboard'),
     showTypos: flag('showTypos'),
+    meanings: flag('meanings'),
     mistakes: mistakeRules.find((r) => r === raw.mistakes) ?? defaultSettings.mistakes,
     oppositeShift: flag('oppositeShift'),
     pace: paces.find((p) => p === raw.pace) ?? defaultSettings.pace,
     paceWpm: isPaceWpm(raw.paceWpm) ? raw.paceWpm : defaultSettings.paceWpm,
+    dailyGoal: goalNames.find((g) => g === raw.dailyGoal) ?? defaultSettings.dailyGoal,
   }
 })
 

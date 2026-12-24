@@ -1,6 +1,7 @@
 import type { KeyStat, KeyStats } from '../test/keys'
 import { beats, type LessonProgress } from '../test/lesson-progress'
 import type { PracticeWord } from '../test/review'
+import type { Review, Reviews } from '../test/schedule'
 import { createStore, isRecord } from './store'
 
 /** How well each character is typed, learned from every finished test. */
@@ -25,6 +26,21 @@ export const practiceWordsStore = createStore<PracticeWord[]>('practice', (raw) 
           isRecord(w) && typeof w.word === 'string' && w.word !== '' && Number.isInteger(w.weight),
       )
     : [],
+)
+
+/** The missed words that come back after some days. */
+export const reviewStore = createStore<Reviews>('reviews', (raw) =>
+  isRecord(raw)
+    ? Object.fromEntries(
+        Object.entries(raw).filter(
+          (entry): entry is [string, Review] =>
+            isRecord(entry[1]) &&
+            Number.isInteger(entry[1].step) &&
+            typeof entry[1].due === 'string' &&
+            /^\d{4}-\d\d-\d\d$/.test(entry[1].due),
+        ),
+      )
+    : {},
 )
 
 export const lessonsStore = createStore<LessonProgress>('lessons', (raw) =>

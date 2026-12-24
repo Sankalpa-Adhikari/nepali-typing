@@ -1,5 +1,5 @@
 /** What was typed on one day, whether or not it counted for the history. */
-export type Day = { seconds: number; tests: number }
+export type Day = { seconds: number; tests: number; xp: number }
 
 /** By local date, such as "2026-01-31". */
 export type Days = Readonly<Record<string, Day>>
@@ -19,10 +19,10 @@ export function addDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
 }
 
-export function addTest(days: Days, at: Date, seconds: number): Days {
+export function addTest(days: Days, at: Date, { seconds, xp }: Pick<Day, 'seconds' | 'xp'>): Days {
   const key = dayKey(at)
-  const old = days[key] ?? { seconds: 0, tests: 0 }
-  return { ...days, [key]: { seconds: old.seconds + seconds, tests: old.tests + 1 } }
+  const old = days[key] ?? { seconds: 0, tests: 0, xp: 0 }
+  return { ...days, [key]: { seconds: old.seconds + seconds, tests: old.tests + 1, xp: old.xp + xp } }
 }
 
 /**
@@ -33,7 +33,11 @@ export function mergeDays(...all: Days[]): Days {
   const result: Record<string, Day> = {}
   for (const [key, day] of all.flatMap((days) => Object.entries(days))) {
     const old = result[key] ?? day
-    result[key] = { seconds: Math.max(old.seconds, day.seconds), tests: Math.max(old.tests, day.tests) }
+    result[key] = {
+      seconds: Math.max(old.seconds, day.seconds),
+      tests: Math.max(old.tests, day.tests),
+      xp: Math.max(old.xp, day.xp),
+    }
   }
   return result
 }

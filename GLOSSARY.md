@@ -31,3 +31,43 @@ _Avoid_: Session, attempt
 **Passed lesson**:
 A lesson with at least one attempt at 90% accuracy or more, whatever the speed. A worse attempt later doesn't undo it.
 _Avoid_: Completed lesson, finished lesson
+
+**Star**:
+What a lesson's best attempt earns for accuracy, up to three. One star is the same as a passed lesson, and stars are never lost.
+_Avoid_: Crown, badge
+
+**XP**:
+Points for typing, earned by every test that adds daily time and more for accuracy. New stars earn extra. XP says how much was practised, not how fast.
+_Avoid_: Score, points
+
+**Daily goal**:
+The XP a typist chooses to earn each day. The streak doesn't depend on it: any daily time keeps that going.
+_Avoid_: Target, quota
+
+**Review**:
+The missed words that come back after 1, 3 and 7 days, and the practice made of them. Typing a word right each time it comes back takes it out.
+_Avoid_: Flashcards, repetition (a repeat is something else)
+
+**Due word**:
+A word in the review whose day has come. Only then does typing it right count.
+_Avoid_: Pending word
+
+**Meaning**:
+What the dictionary says about a word, as one or more senses with the main one first.
+_Avoid_: Translation, as it's in Nepali too
+
+**Phrase**:
+An expression of two to four words that ends in a verb, such as गाँठो फुक्नु.
+_Avoid_: Quote, sentence
+
+**Daily plan**:
+The steps suggested for a day: review, weak keys and a lesson, as far as there is something to do.
+_Avoid_: Daily goal, which is about XP
+
+**Daily challenge**:
+A test whose words depend only on the date. The first try of a day is a counted test, and later ones are repeats.
+_Avoid_: Daily test
+
+**Game**:
+Guess the word, Fill in the spelling and Falling words. A game adds daily time, XP and words to review, but is never a test and has no result.
+_Avoid_: Test

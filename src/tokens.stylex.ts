@@ -43,5 +43,6 @@ export const font = stylex.defineConsts({
 
 export const media = stylex.defineConsts({
   narrow: '@media (max-width: 640px)',
+  wide: '@media (min-width: 900px)',
   reducedMotion: '@media (prefers-reduced-motion: reduce)',
 })

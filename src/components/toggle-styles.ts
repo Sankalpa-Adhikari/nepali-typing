@@ -4,7 +4,7 @@ import { colors, font, radius } from '../tokens.stylex'
 /** A button in the config bar that can be on. */
 export const toggleStyles = stylex.create({
   base: {
-    paddingInline: 10,
+    paddingInline: 8,
     paddingBlock: 5,
     borderWidth: 0,
     borderRadius: radius.md,

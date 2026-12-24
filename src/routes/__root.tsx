@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
+import { GoalStatus } from '../components/GoalStatus'
 import { PageTitle } from '../components/ui'
 import { UpdateNotice } from '../components/UpdateNotice'
 import { useFocusMode } from '../test/focus-mode'
@@ -13,7 +14,9 @@ export const Route = createRootRoute({
 const pages = [
   { to: '/', label: 'Test' },
   { to: '/lessons', label: 'Lessons' },
-  { to: '/keys', label: 'Keys' },
+  { to: '/practice', label: 'Practice' },
+  // Practice leads there as well.
+  { to: '/keys', label: 'Keys', wideOnly: true },
   { to: '/history', label: 'History' },
   { to: '/settings', label: 'Settings' },
 ] as const
@@ -27,17 +30,18 @@ function RootLayout() {
           <span lang="ne">टाइपिङ</span>
         </Link>
         <nav aria-label="Main" {...stylex.props(styles.nav)}>
-          {pages.map(({ to, label }) => (
+          {pages.map(({ to, label, ...page }) => (
             <Link
               key={to}
               to={to}
               activeOptions={{ exact: true, includeSearch: false }}
-              {...stylex.props(styles.navLink)}
+              {...stylex.props(styles.navLink, 'wideOnly' in page && styles.wideOnly)}
             >
               {({ isActive }) => <span {...stylex.props(isActive && styles.navCurrent)}>{label}</span>}
             </Link>
           ))}
         </nav>
+        <GoalStatus />
       </header>
       <main {...stylex.props(styles.main)}>
         <Outlet />
@@ -61,15 +65,28 @@ const styles = stylex.create({
   header: {
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: { default: space[6], [media.narrow]: space[2] },
     paddingBlock: space[5],
     transitionProperty: 'opacity',
     transitionDuration: '200ms',
   },
   faded: { opacity: { default: 0, ':focus-within': 1 } },
-  brand: { fontSize: font.lg, fontWeight: 700, color: colors.accent, textDecoration: 'none' },
-  nav: { display: 'flex', gap: { default: space[5], [media.narrow]: space[3] } },
+  // On a small screen there is no room for it, and Test leads to the same page.
+  brand: {
+    display: { default: 'inline', [media.narrow]: 'none' },
+    marginRight: 'auto',
+    fontSize: font.lg,
+    fontWeight: 700,
+    color: colors.accent,
+    textDecoration: 'none',
+  },
+  nav: {
+    display: 'flex',
+    marginRight: { default: 0, [media.narrow]: 'auto' },
+    gap: { default: space[5], [media.narrow]: '10px' },
+  },
   navLink: { fontSize: font.sm, color: { default: colors.muted, ':hover': colors.foreground }, textDecoration: 'none' },
+  wideOnly: { display: { default: 'inline', [media.narrow]: 'none' } },
   navCurrent: { color: colors.foreground, fontWeight: 600 },
   main: { display: 'flex', flexDirection: 'column', flexGrow: 1, paddingBlock: space[6] },
 })

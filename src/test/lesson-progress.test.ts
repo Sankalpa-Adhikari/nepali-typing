@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { lessons } from '../nepali/lessons'
 import { at } from '../util'
-import { beats, firstNotPassed, isPassed, type LessonProgress, nextLesson } from './lesson-progress'
+import { beats, firstNotPassed, isPassed, type LessonProgress, nextLesson, starsOf } from './lesson-progress'
 
 const id = (number: number) => at(lessons, number - 1).id
 /** Progress with these lessons passed, by their number. */
@@ -15,6 +15,11 @@ describe('a lesson', () => {
     expect(isPassed({ accuracy: 90 })).toBe(true)
     expect(isPassed({ accuracy: 89.99 })).toBe(false)
     expect(isPassed(undefined)).toBe(false)
+  })
+
+  it('has one star when passed, and three from 98%', () => {
+    const stars = [undefined, 89.99, 90, 94.99, 95, 97.99, 98, 100].map((a) => starsOf(a ? { accuracy: a } : undefined))
+    expect(stars).toEqual([0, 0, 1, 1, 2, 2, 3, 3])
   })
 
   it('keeps the attempt with the best accuracy, and speed only decides between equals', () => {

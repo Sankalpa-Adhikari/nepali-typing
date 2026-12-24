@@ -25,7 +25,7 @@ export const notCountedNotes: Record<NotCounted, { text: string; warning: boolea
     warning: true,
   },
   practice: {
-    text: "Practice isn't saved to your history, as it's made of your hardest words. It does update your keys.",
+    text: "Practice isn't saved to your history, as its words are picked for you to learn from. It does update your keys.",
     warning: false,
   },
   lesson: { text: "Lessons aren't saved to your history. They do update your keys.", warning: false },
@@ -60,12 +60,15 @@ export function countTest(config: TestConfig, test: FinishedTest, repeated: bool
   }
 }
 
+/** How much of the pauses between these times is too long to count. All in ms, starting from 0. */
+export const longPauses = (times: number[]): number =>
+  times.reduce((sum, at, i) => sum + Math.max(0, at - (times[i - 1] ?? 0) - MAX_PAUSE_SECONDS * 1000), 0)
+
 /** How long a test took, with its long pauses cut short. */
 function secondsTyping(test: FinishedTest): number {
   const end = test.endedAt - test.startedAt
   // A key can come after the end of a timed test, when the clock was held up by the computer sleeping.
-  const times = [...test.log.map((press) => Math.min(press.at, end)), end]
-  const cut = times.reduce((sum, at, i) => sum + Math.max(0, at - (times[i - 1] ?? 0) - MAX_PAUSE_SECONDS * 1000), 0)
+  const cut = longPauses([...test.log.map((press) => Math.min(press.at, end)), end])
   return cut ? Math.round((testSeconds(test) - cut / 1000) * 100) / 100 : testSeconds(test)
 }
 
