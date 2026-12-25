@@ -779,6 +779,42 @@ test('the menu is made of icons, which show their names', async ({ page }) => {
   await expect(page).toHaveURL(/\/keys$/)
 })
 
+test('F1 shows the key guide over a test, and typing goes on after it', async ({ page }) => {
+  await page.goto('/?mode=words&amount=10')
+  const words = await shownWords(page)
+  await page.keyboard.insertText(words[0]![0]!)
+  const guide = page.getByRole('dialog', { name: 'Key guide' })
+  const repeat = page.getByRole('button', { name: 'Repeat' })
+  await page.keyboard.press('F1')
+  await expect(guide).toBeVisible()
+  await expect(guide.locator('> div')).toBeFocused()
+  await expect(guide.getByRole('listitem').filter({ hasText: 'ख' })).toContainText('Shift+K')
+  const letterIn = (section: string, letter: string) =>
+    guide.getByRole('region', { name: section }).getByRole('listitem').filter({ hasText: letter })
+  await expect(letterIn('Vowels', 'ई')).toHaveText('ईShift+[')
+  await expect(letterIn('Matra signs', 'ी')).toHaveText('◌ीShift+I')
+  await expect(letterIn('Barhakhari', 'की')).toHaveText('कीKShift+I')
+  // A vowel, its matra and its barhakhari are on one line.
+  const line = (await letterIn('Vowels', 'ई').boundingBox())!.y
+  expect((await letterIn('Matra signs', 'ी').boundingBox())!.y).toBeCloseTo(line, 0)
+  expect((await letterIn('Barhakhari', 'की').boundingBox())!.y).toBeCloseTo(line, 0)
+  await page.keyboard.press('F1')
+  await expect(guide).toBeHidden()
+  await expect(area(page)).toBeFocused()
+
+  // Esc closes the guide without restarting the test.
+  await page.keyboard.press('F1')
+  await page.keyboard.press('Escape')
+  await expect(guide).toBeHidden()
+  await expect(repeat).toBeEnabled()
+
+  await page.mouse.move(100, 100)
+  await page.mouse.move(200, 200)
+  await page.getByRole('button', { name: 'Key guide' }).click()
+  await guide.getByRole('button', { name: 'Close' }).click()
+  await expect(area(page)).toBeFocused()
+})
+
 test('settings changed in another tab show up, and are not overwritten', async ({ page, context }) => {
   const toggle = (tab: Page, name: string) => tab.getByRole('switch', { name })
   const pace = page.getByLabel('Pace in WPM')
