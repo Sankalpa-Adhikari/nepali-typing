@@ -57,7 +57,7 @@ export function KeyInput({
     onWrongShift?.(meaning.type === 'wrongShift' ? meaning.side : undefined)
     if (meaning.type === 'restart') onRestart()
     if (meaning.type === 'backspace') onBackspace(meaning.wholeWord)
-    if (meaning.type === 'press') onPress(meaning.char)
+    if (meaning.type === 'press') for (const char of meaning.char) onPress(char)
   }
 
   function takeText(input: HTMLTextAreaElement) {

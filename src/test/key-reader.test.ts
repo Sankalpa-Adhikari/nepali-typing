@@ -59,6 +59,15 @@ describe('a key', () => {
     expect(reader().down(key('च', 'KeyC', { metaKey: true }))).toEqual(leave)
   })
 
+  it('types the characters on Ctrl and AltGr, some of them several at once', () => {
+    expect(reader().down(key(';', 'Semicolon', { ctrlKey: true }))).toEqual(press(':'))
+    expect(reader().down(key('s', 'KeyS', { ctrlKey: true, altKey: true }))).toEqual(press('क्र'))
+    expect(reader().down(shifted('$', 'Digit4'))).toEqual(press('रु.'))
+    expect(reader().down(key('=', 'Equal', { ctrlKey: true }))).toEqual(leave)
+    expect(reader().down(key('s', 'KeyS', { altKey: true }))).toEqual(leave)
+    expect(reader().down(key(';', 'Semicolon', { ctrlKey: true, metaKey: true }))).toEqual(leave)
+  })
+
   it('is left alone when it has no place in the layout', () => {
     for (const name of ['Tab', 'F5', 'ArrowLeft']) expect(reader().down(key(name, name))).toEqual(leave)
     // Its digit arrives as text.
