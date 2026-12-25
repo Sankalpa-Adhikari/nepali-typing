@@ -1,10 +1,10 @@
 import * as stylex from '@stylexjs/stylex'
-import { type ReactNode, useId } from 'react'
+import { useId } from 'react'
 import { colors, font, radius, space } from '../tokens.stylex'
 
 type Props<T extends string | number> = {
   label: string
-  options: readonly { value: T; label: string; icon?: ReactNode }[]
+  options: readonly { value: T; label: string }[]
   value: T
   onChange: (value: T) => void
   /** `plain` marks the choice by color and weight alone, for rows of many small groups. */
@@ -33,7 +33,6 @@ export function Segmented<T extends string | number>({ label, options, value, on
             onChange={() => onChange(option.value)}
             {...stylex.props(styles.radio)}
           />
-          {option.icon}
           {option.label}
         </label>
       ))}
@@ -63,7 +62,7 @@ const styles = stylex.create({
     color: { default: colors.accent, ':hover': colors.accent },
     fontWeight: 600,
   },
-  plain: { paddingInline: 8 },
+  plain: { paddingInline: 6 },
   raised: { backgroundColor: colors.background },
   radio: { position: 'absolute', inset: 0, margin: 0, opacity: 0, cursor: 'pointer' },
 })

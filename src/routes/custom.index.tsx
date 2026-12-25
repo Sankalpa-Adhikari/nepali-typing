@@ -54,7 +54,13 @@ function Row({ text }: { text: CustomText }) {
   const { number, count } = currentPart(text)
   const started = text.position > 0
   const words = wordCount(text.text)
-  const config = makeConfig('custom', text.id, configStore.get())
+  const usual = configStore.get()
+  const config = makeConfig('custom', text.id, usual)
+  // For as long as the last document, if that was the last test.
+  const document = makeConfig('document', usual.mode === 'document' ? usual.amount : undefined, {
+    ...usual,
+    text: text.id,
+  })
   return (
     <li {...stylex.props(styles.row)}>
       <div {...stylex.props(styles.about)}>
@@ -76,6 +82,15 @@ function Row({ text }: { text: CustomText }) {
           {...stylex.props(buttonStyles.base, buttonStyles.quiet)}
         >
           {started ? 'Continue' : 'Type'}
+        </Link>
+        <Link
+          to="/"
+          search={toSearch(document)}
+          onClick={() => chooseUsualTest(document)}
+          aria-label={`Type ${text.name} side by side`}
+          {...stylex.props(buttonStyles.base, buttonStyles.quiet)}
+        >
+          Side by side
         </Link>
         {started && (
           <Button aria-label={`Start ${text.name} over`} onClick={() => updateText(text.id, { position: 0 })}>

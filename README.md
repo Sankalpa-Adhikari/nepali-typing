@@ -37,6 +37,8 @@ Every push to `main` that passes the checks is published to GitHub Pages. This n
 | Ctrl+Backspace                   | Delete the whole word                         |
 | Backspace at the start of a word | Reopen the previous word, if it has a mistake |
 
+**Hide keyboard**, next to Restart, takes the keyboard off the screen until you show it again. It's the same setting as in Settings. Lessons always show it.
+
 ## Words
 
 Time and words tests use one of four lists: **Common** (everyday words), **Extended** (about 10,700 words, including rarer letters such as ऋ, ऐ and ञ), **Hard conjuncts** (words like राष्ट्र and स्वास्थ्य) or **Phrases** (about 2,350 expressions such as गाँठो फुक्नु, with their meanings on the result page). Each has its own personal bests. Lessons and key practice pick from the extended list.
@@ -87,7 +89,13 @@ In Settings, and for every kind of test, lessons included:
 
 ## Custom texts
 
+With **Custom** chosen, pick a text from the list above the test. "All texts" is where you add and edit them.
+
 Save as many texts as you like by name, each up to 100,000 characters. Long ones are typed in parts of about 50, 100 or 200 words, split where sentences end, and the app remembers which part comes next.
+
+## Document
+
+**Document**, next to Custom, shows a text on one side and an empty page to copy it to on the other, for 1 to 60 minutes, as in a typing exam. Choose one of your custom texts, which keeps its paragraphs and is typed from the start, or passages from the app. The word to type is marked in the text, which you can scroll to read ahead. The time starts with your first key, and the test ends early if you finish the text. Results go into the history, but aren't personal bests, and there is no pace caret.
 
 ## Pace caret
 
@@ -119,7 +127,7 @@ To add words or quotes, edit `src/nepali/words.ts` or `src/nepali/quotes.ts` and
 
 - **WPM** is the characters in correctly typed words, spaces included, divided by 5, per minute. In this layout one character is nearly always one key press, so scores compare fairly with an English test.
 - **Raw WPM** counts every key press, right or wrong.
-- Timed tests with no key press in the last 5 seconds, and custom texts under 10 words, are shown but **not saved**.
+- Timed tests with no key press in the last 5 seconds, and custom texts and documents under 10 words, are shown but **not saved**.
 - **Accuracy** is the share of key presses that were right, including mistakes you went back and fixed.
 - The invisible joiner in words like गर्‍यो can be skipped; it is filled in for you and isn't counted.
 

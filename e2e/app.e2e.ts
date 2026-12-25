@@ -313,6 +313,167 @@ test('typing hides everything else until the mouse moves', async ({ page }) => {
   await expect(header).toHaveCSS('opacity', '1')
 })
 
+test('a document is copied beside its text, until the time runs out', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/custom')
+  await page.getByLabel('Text to type').fill('एक दुई तीन चार पाँच छ\nसात आठ नौ दस एघार बाह्र')
+  await page.getByLabel('Name', { exact: true }).fill('Numbers')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('link', { name: 'Type Numbers side by side' }).click()
+  const choice = page.getByRole('main').getByRole('combobox', { name: 'Text to copy' })
+  await expect(choice.locator('option:checked')).toHaveText('Numbers')
+  await page.getByText('1 min', { exact: true }).first().click()
+  await expect(page).toHaveURL(/amount=60&text=/)
+
+  const input = page.getByRole('textbox', { name: 'Type the document here' })
+  const source = page.getByRole('region', { name: 'Document' })
+  const copy = page.locator('[data-page]')
+  await expect(input).toBeFocused()
+  await expect(source.locator('p')).toHaveCount(2)
+  await expect(copy).toHaveText('')
+  const [left, right] = [(await source.boundingBox())!, (await copy.boundingBox())!]
+  expect(left.x + left.width).toBeLessThan(right.x)
+  expect(left.y).toBe(right.y)
+
+  await source.click()
+  await expect(input).toBeFocused()
+  for (const char of 'एक दुइ ') await page.keyboard.insertText(char)
+  await expect(copy).toHaveText('एक दुइ')
+  await expect(source.locator('[data-current]')).toHaveText('तीन')
+  // Keeps typing to the end, as it would be abandoned otherwise.
+  await page.clock.runFor(57_000)
+  await page.keyboard.insertText('त')
+  await page.clock.runFor(4000)
+  await expect(page.getByRole('heading', { name: 'Result: document, 1 minute “Numbers”' })).toBeVisible()
+  await expect(page.getByText(/^Not saved/)).toBeHidden()
+
+  await page.getByRole('link', { name: 'Type it again' }).click()
+  await expect(input).toBeFocused()
+  for (const char of 'एक दुई तीन चार पाँच छ सात आठ नौ दस एघार बाह्र') await page.keyboard.insertText(char)
+  await expect(page.getByText('No mistakes.')).toBeVisible()
+})
+
+test('a document is chosen beside the other kinds of test, in one row', async ({ page }) => {
+  const cards = page.getByRole('main').locator('fieldset:visible')
+  const rows = () => cards.evaluateAll((all) => new Set(all.map((card) => card.getBoundingClientRect().top)).size)
+  await page.goto('/?mode=time&amount=30')
+  await expect(cards).toHaveCount(4)
+  expect(await rows()).toBe(1)
+  await expect(cards.getByText('Seconds:')).toBeVisible()
+  // The widest it gets.
+  await page.goto('/?mode=words&amount=1000&level=extended&punctuation=true&numbers=true')
+  await expect(cards.getByText('Words:')).toBeVisible()
+  expect(await rows()).toBe(1)
+  await page.getByText('Document', { exact: true }).first().click()
+  await expect(page).toHaveURL(/mode=document&amount=300$/)
+  await expect(cards).toHaveCount(3)
+  expect(await rows()).toBe(1)
+
+  await page.getByRole('button', { name: 'Other' }).first().click()
+  const dialog = page.getByRole('dialog', { name: 'Length of the test' })
+  await dialog.getByLabel('Minutes').fill('61')
+  await dialog.getByRole('button', { name: 'Use this' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('Enter a whole number from 1 to 60.')
+  await dialog.getByLabel('Minutes').fill('3')
+  await dialog.getByRole('button', { name: 'Use this' }).click()
+  await expect(page).toHaveURL(/amount=180$/)
+  await expect(page.getByRole('button', { name: 'Other: 3' }).first()).toBeVisible()
+  // It's the usual test from now on.
+  await page.goto('/')
+  await expect(page.getByRole('textbox', { name: 'Type the document here' })).toBeFocused()
+})
+
+test('a custom text is chosen from the list above the test', async ({ page }) => {
+  const add = async (name: string, text: string) => {
+    await page.goto('/custom/new')
+    await page.getByLabel('Text to type').fill(text)
+    await page.getByLabel('Name', { exact: true }).fill(name)
+    await page.getByRole('button', { name: 'Save' }).click()
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+  }
+  await add('First', Array(120).fill('एक').join(' '))
+  await page.getByRole('link', { name: 'Edit First' }).click()
+  await page.getByText('50 words', { exact: true }).click()
+  await page.getByRole('button', { name: 'Save' }).click()
+  await add('Second', 'दुई तीन')
+
+  await page.goto('/?mode=time&amount=30')
+  const kind = (name: string) => page.getByRole('main').getByText(name, { exact: true }).first()
+  await kind('Custom').click()
+  const choice = page.getByRole('combobox', { name: 'Text to type' })
+  const chosen = choice.locator('option:checked')
+  await expect(chosen).toHaveText('Second')
+  expect(await shownWords(page)).toEqual(['दुई', 'तीन'])
+  await choice.selectOption({ label: 'First' })
+  await expect(page.getByText('part 1 of 2').first()).toBeVisible()
+  expect(await shownWords(page)).toHaveLength(50)
+
+  // It's the one to come back to, and stays the same between custom and document.
+  await kind('Time').click()
+  await expect(choice).toBeHidden()
+  await kind('Custom').click()
+  await expect(chosen).toHaveText('First')
+  await kind('Document').click()
+  const copied = page.getByRole('combobox', { name: 'Text to copy' })
+  await expect(copied.locator('option:checked')).toHaveText('First')
+  await copied.selectOption({ label: 'Second' })
+  await expect(page).toHaveURL(/mode=document.*text=/)
+  await kind('Custom').click()
+  await expect(chosen).toHaveText('Second')
+
+  // On a narrow screen nothing changes until it's confirmed.
+  await page.setViewportSize({ width: 375, height: 740 })
+  await page.getByRole('button', { name: 'Custom text' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Kind of test' })
+  await dialog.getByRole('combobox').selectOption({ label: 'First' })
+  await dialog.getByRole('button', { name: 'Use this' }).click()
+  await expect.poll(() => shownWords(page)).toHaveLength(50)
+})
+
+test('the keyboard can be hidden during a test, and stays hidden', async ({ page }) => {
+  const key = page.getByRole('main').getByText('Shift', { exact: true }).first()
+  await page.goto('/?mode=document&amount=300')
+  const input = page.getByRole('textbox', { name: 'Type the document here' })
+  const copy = page.locator('[data-page]')
+  await expect(key).toBeVisible()
+  await expect(input).toBeFocused()
+  await page.keyboard.insertText('क')
+  const { height } = (await copy.boundingBox())!
+
+  // Typing goes on where it was, on a taller page.
+  await page.getByRole('button', { name: 'Hide keyboard' }).click()
+  await expect(key).toBeHidden()
+  await expect(input).toBeFocused()
+  await expect(copy).toHaveText('क')
+  expect((await copy.boundingBox())!.height).toBeGreaterThan(height)
+
+  await page.goto('/?mode=words&amount=10')
+  await expect(area(page)).toBeFocused()
+  await expect(key).toBeHidden()
+  await page.getByRole('button', { name: 'Show keyboard' }).click()
+  await expect(key).toBeVisible()
+
+  await page.goto('/?mode=lesson&amount=first')
+  await expect(key).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hide keyboard' })).toBeHidden()
+})
+
+test('cancelling a text leaves the form, with or without other texts', async ({ page }) => {
+  const cancel = page.getByRole('link', { name: 'Cancel' })
+  await page.goto('/')
+  await page.getByText('Custom', { exact: true }).first().click()
+  await expect(page.getByRole('heading', { name: 'Custom text' })).toBeVisible()
+  await cancel.click()
+  await expect(area(page)).toBeFocused()
+
+  await page.goto('/custom')
+  await page.getByLabel('Text to type').fill('एक दुई')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('link', { name: 'Add a text' }).click()
+  await cancel.click()
+  await expect(page.getByRole('heading', { name: 'Custom texts' })).toBeVisible()
+})
+
 test('settings changed in another tab show up, and are not overwritten', async ({ page, context }) => {
   const toggle = (tab: Page, name: string) => tab.getByRole('switch', { name })
   const pace = page.getByLabel('Pace in WPM')

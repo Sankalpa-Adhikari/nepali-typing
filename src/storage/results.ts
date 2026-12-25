@@ -1,4 +1,4 @@
-import { describeConfig, parseConfig, type TestConfig } from '../test/config'
+import { describeConfig, parseConfig, type TestConfig, textIdOf } from '../test/config'
 import { countTest, kindOf, type KindSource, type NotCounted } from '../test/counting'
 import { addTest, type Day, dayKey, type Days } from '../test/days'
 import type { Sample, TestState } from '../test/engine'
@@ -50,9 +50,9 @@ export const describeResult = (result: Result) => describe(result, result.text &
  * its latest name, and different texts with the same name are numbered, first typed first.
  */
 export function listKinds(results: Result[]): { id: string; name: string }[] {
-  const textNames = new Map<string | number | null, string>()
-  for (const { config, text } of results) if (text) textNames.set(config.amount, text.name)
-  const numbered = new Map<string | number | null, string>()
+  const textNames = new Map<string | null, string>()
+  for (const { config, text } of results) if (text) textNames.set(textIdOf(config), text.name)
+  const numbered = new Map<string | null, string>()
   const uses = new Map<string, number>()
   for (const [textId, name] of textNames) {
     const use = (uses.get(name) ?? 0) + 1
@@ -60,7 +60,7 @@ export function listKinds(results: Result[]): { id: string; name: string }[] {
     numbered.set(textId, `“${name}”${use > 1 ? ` (${use})` : ''}`)
   }
   const kinds = new Map<string, string>()
-  for (const result of results) kinds.set(kindOf(result).id, describe(result, numbered.get(result.config.amount)))
+  for (const result of results) kinds.set(kindOf(result).id, describe(result, numbered.get(textIdOf(result.config))))
   const { compare } = new Intl.Collator('en', { numeric: true })
   return [...kinds].map(([id, name]) => ({ id, name })).sort((a, b) => compare(a.name, b.name))
 }

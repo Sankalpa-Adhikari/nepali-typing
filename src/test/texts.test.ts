@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type CustomText, currentPart, nameFrom, partStarts, pickText, positionAfterEdit } from './texts'
+import { type CustomText, currentPart, nameFrom, partStarts, pickText, positionAfterEdit, toDocument } from './texts'
 
 const make = (words: string[], change: Partial<CustomText> = {}): CustomText => ({
   id: 'ta',
@@ -47,6 +47,13 @@ describe('parts of a text', () => {
     expect(positionAfterEdit(text, `${text.text} नयाँ`)).toBe(100)
     expect(positionAfterEdit(text, `नयाँ ${text.text}`)).toBe(0)
     expect(positionAfterEdit(text, plain(80).join(' '))).toBe(0)
+  })
+})
+
+it('knows where the paragraphs of a document start', () => {
+  expect(toDocument(' एक दुई \r\n\n  तीन\nचार पाँच\n')).toEqual({
+    words: ['एक', 'दुई', 'तीन', 'चार', 'पाँच'],
+    paragraphs: [0, 2, 3],
   })
 })
 

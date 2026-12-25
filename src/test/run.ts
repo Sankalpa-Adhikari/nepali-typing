@@ -26,7 +26,7 @@ import { paceSpeed } from './pace'
 import { practiseWords, weakKeyWords } from './practice'
 import { createQueue } from './queue'
 import { dueWords, REVIEW_SIZE } from './schedule'
-import { currentPart } from './texts'
+import { currentPart, toDocument } from './texts'
 
 /** How many words a timed test gets at a time. */
 const BATCH = 100
@@ -38,6 +38,8 @@ export type Run = {
   readonly repeated: boolean
   /** The custom text being typed. */
   readonly text?: TypedText
+  /** Where the paragraphs of a document start, by the number of the word. */
+  readonly paragraphs?: readonly number[]
   readonly rule: MistakeRule
   /** The speed to race in WPM, if any. */
   readonly pace: number | undefined
@@ -63,6 +65,7 @@ export function openRun(search: TestSearch): Run | undefined {
     // Only the first try of a day is on words you haven't seen.
     return createRun(config, () => words, { repeated: findChallenge(today) !== undefined })
   }
+  if (config.mode === 'document') return documentRun(config)
   if (config.mode !== 'custom') return createRun(config, wordSource(config))
   const text = findText(config.amount)
   if (!text) return undefined
@@ -71,6 +74,24 @@ export function openRun(search: TestSearch): Run | undefined {
     text: { name: text.name, number, count },
     moveOn: () => updateText(text.id, { position: next, usedAt: Date.now() }),
   })
+}
+
+/** Undefined if its text was deleted: some other text wouldn't be what was asked for. */
+function documentRun(config: Extract<TestConfig, { mode: 'document' }>): Run | undefined {
+  const text = config.text === null ? undefined : textsStore.get().find((t) => t.id === config.text)
+  if (config.text !== null && !text) return undefined
+  const { words, paragraphs } = toDocument(text?.text ?? ownPassages())
+  return createRun(config, () => words, { text: text && { name: text.name, number: 1, count: 1 }, paragraphs })
+}
+
+/** All of the longer passages in a new order, one per paragraph, the longest kind first. */
+function ownPassages(): string {
+  return [quotes.long, quotes.medium]
+    .flatMap((passages) => {
+      const next = createQueue(passages)
+      return passages.map(() => next())
+    })
+    .join('\n')
 }
 
 /** Fetches what a run needs of the dictionary. Undefined if `openRun` can go ahead. */
@@ -107,9 +128,13 @@ function isEmpty({ mode, amount }: TestConfig): boolean {
   return amount === 'review' && dueWords(reviewStore.get(), dayKey(new Date())).length === 0
 }
 
-type Extras = { text?: TypedText; repeated?: boolean; moveOn?: () => boolean }
+type Extras = { text?: TypedText; paragraphs?: readonly number[]; repeated?: boolean; moveOn?: () => boolean }
 
-function createRun(config: TestConfig, words: () => string[], { text, repeated = false, moveOn }: Extras = {}): Run {
+function createRun(
+  config: TestConfig,
+  words: () => string[],
+  { text, paragraphs, repeated = false, moveOn }: Extras = {},
+): Run {
   const { mistakes: rule, pace: follow, paceWpm } = settingsStore.get()
   const race = canRace(config, follow)
   const pace = race ? paceSpeed(follow, paceWpm, earlierSpeeds({ config, stopOnError: rule === 'stop' })) : undefined
@@ -117,6 +142,7 @@ function createRun(config: TestConfig, words: () => string[], { text, repeated =
     config,
     repeated,
     text,
+    paragraphs,
     rule,
     pace,
     noPaceYet: race && follow !== 'off' && pace === undefined,
@@ -150,7 +176,7 @@ const wordsOf = (config: TestConfig, count: number) =>
 let phrases: string[] | undefined
 const phraseList = () => (phrases ??= Object.keys(loadedPhrases() ?? {}))
 
-function wordSource(config: Exclude<TestConfig, { mode: 'custom' | 'challenge' }>): () => string[] {
+function wordSource(config: Exclude<TestConfig, { mode: 'custom' | 'challenge' | 'document' }>): () => string[] {
   switch (config.mode) {
     case 'time':
       return () => wordsOf(config, BATCH)
@@ -179,10 +205,12 @@ function wordSource(config: Exclude<TestConfig, { mode: 'custom' | 'challenge' }
   }
 }
 
-/** What to open when nothing is asked for. Custom only works with a text. */
+/** What to open when nothing is asked for. Custom only works with a text, and a document's may be gone. */
 function usualTest(): TestConfig {
   const usual = configStore.get()
-  return usual.mode === 'custom' && textsStore.get().length === 0 ? defaultConfig : usual
+  const texts = textsStore.get()
+  if (usual.mode === 'document' && !texts.some((t) => t.id === usual.text)) return { ...usual, text: null }
+  return usual.mode === 'custom' && texts.length === 0 ? defaultConfig : usual
 }
 
 /** Makes this the usual test, unless it's one that can't be, such as practice or custom without a text. */

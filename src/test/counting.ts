@@ -72,12 +72,16 @@ function secondsTyping(test: FinishedTest): number {
   return cut ? Math.round((testSeconds(test) - cut / 1000) * 100) / 100 : testSeconds(test)
 }
 
+/** Whether the time ended the test. A document can be finished before that. */
+const ranOut = ({ mode, amount }: TestConfig, test: FinishedTest) =>
+  mode === 'time' || (mode === 'document' && test.endedAt - test.startedAt >= amount * 1000)
+
 function whyNotCounted(config: TestConfig, test: FinishedTest, repeated: boolean): NotCounted | undefined {
   if (config.mode === 'practice' || config.mode === 'lesson') return config.mode
   // Before repeats, as an abandoned repeat isn't daily time either.
-  if (config.mode === 'time' && test.samples.slice(-ABANDONED_SECONDS).every((s) => s.raw === 0)) return 'abandoned'
+  if (ranOut(config, test) && test.samples.slice(-ABANDONED_SECONDS).every((s) => s.raw === 0)) return 'abandoned'
   if (repeated) return 'repeat'
-  if (config.mode === 'custom' && test.words.length < limits.words.min) return 'short'
+  if ((config.mode === 'custom' || config.mode === 'document') && test.words.length < limits.words.min) return 'short'
   return undefined
 }
 
@@ -94,9 +98,9 @@ export function kindOf({ config, stopOnError = false }: KindSource): { id: strin
 
 /**
  * Whether a test can be raced at this pace. Lessons are about accuracy. Practice is made of
- * your hardest words, so your usual speed doesn't apply.
+ * your hardest words, so your usual speed doesn't apply. A document has no caret to race on its page.
  */
 export function canRace({ mode }: TestConfig, pace: Pace): boolean {
-  if (mode === 'lesson') return false
+  if (mode === 'lesson' || mode === 'document') return false
   return mode !== 'practice' || pace === 'custom'
 }
