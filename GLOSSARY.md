@@ -13,7 +13,7 @@ What makes tests comparable with each other, such as "60 seconds with punctuatio
 _Avoid_: Type of test, mode (a mode is only one part of a kind)
 
 **Repeat**:
-A test on the same words as an earlier one, which the typist has therefore already seen. It is never a counted test.
+A test on the same words as an earlier one, or as one started over partway, which the typist has therefore already seen. It is never a counted test.
 _Avoid_: Retry, restart (a restart begins the current test again)
 
 **Abandoned test**:

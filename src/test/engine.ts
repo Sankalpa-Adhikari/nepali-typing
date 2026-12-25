@@ -40,6 +40,8 @@ export type TestState = {
   /** More words keep coming, so reaching the last one doesn't end the test. */
   endless: boolean
   rule: MistakeRule
+  /** Started over with the same words, after some of them were typed. */
+  repeated: boolean
   /** With the rule `stop`: the wrong character pressed last, shown but not taken. */
   rejected: string
   startedAt: number
@@ -54,6 +56,8 @@ export type TestState = {
 
 export type Action =
   | { type: 'restart'; words: string[]; endless: boolean }
+  /** Starts over with the same words. */
+  | { type: 'repeat' }
   | { type: 'insert'; char: string; now: number }
   | { type: 'space'; now: number }
   | { type: 'backspace' }
@@ -72,6 +76,7 @@ export function createTest(words: string[], endless: boolean, rule: MistakeRule 
     status: 'idle',
     endless,
     rule,
+    repeated: false,
     rejected: '',
     startedAt: 0,
     endedAt: 0,
@@ -86,6 +91,10 @@ export function reduce(state: TestState, action: Action): TestState {
   if (action.type === 'restart') return createTest(action.words, action.endless, state.rule)
   if (state.status === 'done') return state
   switch (action.type) {
+    case 'repeat':
+      // Before the first key there is nothing to repeat, and it still counts.
+      if (state.status === 'idle') return state
+      return { ...createTest(state.words, state.endless, state.rule), repeated: true }
     case 'insert':
       return insert(state, action.char, action.now)
     case 'space':

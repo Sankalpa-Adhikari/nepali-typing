@@ -36,6 +36,8 @@ export type Run = {
   readonly config: TestConfig
   /** It has the words of an earlier test. */
   readonly repeated: boolean
+  /** Restarting gives other words. If not, repeating is the same thing. */
+  readonly newWords: boolean
   /** The custom text being typed. */
   readonly text?: TypedText
   /** Where the paragraphs of a document start, by the number of the word. */
@@ -128,6 +130,10 @@ function isEmpty({ mode, amount }: TestConfig): boolean {
   return amount === 'review' && dueWords(reviewStore.get(), dayKey(new Date())).length === 0
 }
 
+/** Always the same words within a run. */
+const hasFixedWords = ({ mode, amount }: TestConfig) =>
+  mode === 'custom' || mode === 'document' || mode === 'challenge' || (mode === 'practice' && amount === 'today')
+
 type Extras = { text?: TypedText; paragraphs?: readonly number[]; repeated?: boolean; moveOn?: () => boolean }
 
 function createRun(
@@ -141,6 +147,7 @@ function createRun(
   return {
     config,
     repeated,
+    newWords: !repeated && !hasFixedWords(config),
     text,
     paragraphs,
     rule,
@@ -151,7 +158,7 @@ function createRun(
     // A faster repeat of a timed test runs out of old words, and goes on with new ones.
     moreWords: () => wordsOf(config, BATCH),
     finish(test) {
-      const { result, textMovesOn, kept } = saveResult(config, test, { repeated, text })
+      const { result, textMovesOn, kept } = saveResult(config, test, { repeated: repeated || test.repeated, text })
       const moved = textMovesOn && moveOn ? moveOn() : true
       if (allKept()) notKept.clear()
       else if (!kept || !moved) notKept.add(result.id)

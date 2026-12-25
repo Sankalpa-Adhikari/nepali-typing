@@ -267,6 +267,23 @@ describe('a repeat', () => {
     }
   })
 
+  it('can be started partway, where restarting would give other words', async () => {
+    const app = await open()
+    app.textsStore.set([long])
+    const run = app.openRun(search('words', 10))!
+    expect(run.newWords).toBe(true)
+    const first = complete(run)
+    expect(first.notCounted).toBeUndefined()
+    let state = createTest(['घर'], false, run.rule)
+    state = reduce(state, { type: 'insert', char: 'घ', now: 1000 })
+    state = reduce(state, { type: 'repeat' })
+    for (const char of 'घर') state = reduce(state, { type: 'insert', char, now: 2000 })
+    expect(run.finish(state).notCounted).toBe('repeat')
+    for (const same of [search('custom', 'ta'), search('challenge'), { ...search('words', 10), repeat: first.id }]) {
+      expect(app.openRun(same)?.newWords).toBe(false)
+    }
+  })
+
   it('is an ordinary test when the result is gone', async () => {
     const app = await open()
     const run = app.openRun({ ...search('words', 10), repeat: 'gone' })

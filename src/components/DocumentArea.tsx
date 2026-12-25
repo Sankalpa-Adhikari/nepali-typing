@@ -47,9 +47,13 @@ export function DocumentArea({
     [words, paragraphs],
   )
 
-  // Only as a new word starts, so the document can be scrolled to read ahead.
-  useLayoutEffect(() => keepInView(sourceRef.current!, '[data-current]', line), [current, words, line])
-  useLayoutEffect(() => keepInView(pageRef.current!, '[data-caret]', line), [current, text, rejected, words, line])
+  const { keyboard } = settings
+  // Only as a new word starts, so the document can be scrolled to read ahead. Showing the keyboard makes both lower.
+  useLayoutEffect(() => keepInView(sourceRef.current!, '[data-current]', line), [current, words, line, keyboard])
+  useLayoutEffect(
+    () => keepInView(pageRef.current!, '[data-caret]', line),
+    [current, text, rejected, words, line, keyboard],
+  )
 
   const paneStyle = [styles.pane(fontSize, line), settings.keyboard ? styles.aboveKeyboard : styles.tall]
   return (

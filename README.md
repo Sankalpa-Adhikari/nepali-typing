@@ -37,7 +37,9 @@ Every push to `main` that passes the checks is published to GitHub Pages. This n
 | Ctrl+Backspace                   | Delete the whole word                         |
 | Backspace at the start of a word | Reopen the previous word, if it has a mistake |
 
-**Hide keyboard**, next to Restart, takes the keyboard off the screen until you show it again. It's the same setting as in Settings. Lessons always show it.
+**Repeat**, next to Restart, starts over with the same words. For tests that restart with the same words anyway, such as custom texts and documents, the two do the same.
+
+**Hide keyboard**, beside them, takes the keyboard off the screen until you show it again. It's the same setting as in Settings. Lessons always show it.
 
 ## Words
 
@@ -85,7 +87,7 @@ In Settings, and for every kind of test, lessons included:
 - **Mistakes:** "Stop until right" doesn't go on past a wrong key; "No Backspace" lets you correct nothing. Tests with "Stop until right" are saved, but don't count as personal bests, and the pace caret only compares them with each other.
 - **Opposite Shift only** refuses a key pressed with the Shift on its own side.
 
-**Repeat this test** on the result page gives you the same words again. Repeats aren't saved to the history.
+**Repeat** during a test and **Repeat this test** on the result page give you the same words again. Repeats aren't saved to the history, but a custom text or document started over before its end is.
 
 ## Custom texts
 
