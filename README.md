@@ -25,6 +25,10 @@ On GitHub, all of these run for every pull request and every push to `main`; see
 
 When hosting `dist/`, send unknown paths to `index.html`, so that links such as `/history` work. Use HTTPS, which offline use needs, and don't let `index.html` or `sw.js` be cached for long, or new versions will arrive late.
 
+If the app isn't at the root of its domain, build it with the folder in `BASE_PATH`: `BASE_PATH=/nepali-typing bun run build`.
+
+Every push to `main` that passes the checks is published to GitHub Pages. This needs **Settings → Pages → Source** set to "GitHub Actions". Pages can't send unknown paths to `index.html`, so the workflow copies it to `404.html`, which Pages shows for them.
+
 ## Keys
 
 | Key                              | Does                                          |
