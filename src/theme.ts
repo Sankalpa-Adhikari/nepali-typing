@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
-import { settingsStore } from './storage/settings'
-import { darkTheme, loktaTheme, phewaTheme } from './themes'
+import { settingsStore, type Theme } from './storage/settings'
+import { isDark, themeStyle } from './themes'
 import { colors, font } from './tokens.stylex'
 
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)')
@@ -15,13 +15,25 @@ const styles = stylex.create({
   },
 })
 
+/** Shown instead of the chosen theme, while looking through the list. */
+let preview: Theme | undefined
+
+/** Shows a theme without choosing it, until this is called with nothing. */
+export function previewTheme(theme?: Theme) {
+  preview = theme
+  apply()
+}
+
 function apply() {
-  const { theme } = settingsStore.get()
+  const theme = preview ?? settingsStore.get().theme
   const resolved = theme === 'system' ? (systemDark.matches ? 'dark' : 'light') : theme
-  const override = { light: null, dark: darkTheme, lokta: loktaTheme, phewa: phewaTheme }[resolved]
   const html = document.documentElement
-  html.className = stylex.props(styles.html, override).className ?? ''
-  html.style.colorScheme = resolved === 'dark' || resolved === 'phewa' ? 'dark' : 'light'
+  const { className, style } = stylex.props(styles.html, themeStyle(resolved))
+  html.className = className ?? ''
+  // The colors of the theme before, if it kept them here.
+  html.removeAttribute('style')
+  for (const [name, value] of Object.entries(style ?? {})) html.style.setProperty(name, String(value))
+  html.style.colorScheme = isDark(resolved) ? 'dark' : 'light'
   // The title bar of the installed app, and the browser's own bar on phones.
   const color = getComputedStyle(html).backgroundColor
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', color)

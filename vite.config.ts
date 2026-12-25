@@ -27,7 +27,7 @@ export default defineConfig({
       },
       manifest: {
         name: 'Nepali typing test',
-        short_name: 'टाइपिङ',
+        short_name: 'बाँदर टाइप',
         description: 'A typing test for Nepali on the Romanized Unicode keyboard layout.',
         lang: 'en',
         start_url: base,

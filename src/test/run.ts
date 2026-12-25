@@ -71,7 +71,7 @@ export function openRun(search: TestSearch): Run | undefined {
   if (config.mode !== 'custom') return createRun(config, wordSource(config))
   const text = findText(config.amount)
   if (!text) return undefined
-  const { words, next, number, count } = currentPart(text)
+  const { words, next, number, count } = currentPart(text, config.words)
   return createRun({ ...config, amount: text.id }, () => words, {
     text: { name: text.name, number, count },
     moveOn: () => updateText(text.id, { position: next, usedAt: Date.now() }),
@@ -82,8 +82,12 @@ export function openRun(search: TestSearch): Run | undefined {
 function documentRun(config: Extract<TestConfig, { mode: 'document' }>): Run | undefined {
   const text = config.text === null ? undefined : textsStore.get().find((t) => t.id === config.text)
   if (config.text !== null && !text) return undefined
-  const { words, paragraphs } = toDocument(text?.text ?? ownPassages())
-  return createRun(config, () => words, { text: text && { name: text.name, number: 1, count: 1 }, paragraphs })
+  const whole = toDocument(text?.text ?? ownPassages())
+  const words = whole.words.slice(0, config.words)
+  return createRun(config, () => words, {
+    text: text && { name: text.name, number: 1, count: 1 },
+    paragraphs: whole.paragraphs.filter((start) => start < words.length),
+  })
 }
 
 /** All of the longer passages in a new order, one per paragraph, the longest kind first. */

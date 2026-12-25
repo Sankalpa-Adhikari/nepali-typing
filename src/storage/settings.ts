@@ -1,11 +1,19 @@
+import { monkeytypeThemes } from '../monkeytype-themes'
 import { defaultConfig, canBeUsual, parseConfig } from '../test/config'
 import { type MistakeRule, mistakeRules } from '../test/engine'
 import { isPaceWpm, type Pace, paces } from '../test/pace'
 import { type Goal, goals } from '../test/rewards'
 import { createStore, isRecord } from './store'
 
-export const themes = ['system', 'light', 'dark', 'lokta', 'phewa'] as const
-export type Theme = (typeof themes)[number]
+export const ownThemes = ['light', 'dark', 'lokta', 'phewa', 'sindur', 'angar'] as const
+export type OwnTheme = (typeof ownThemes)[number]
+export type Theme = 'system' | OwnTheme | keyof typeof monkeytypeThemes
+
+export const themes: readonly Theme[] = [
+  'system',
+  ...ownThemes,
+  ...(Object.keys(monkeytypeThemes) as (keyof typeof monkeytypeThemes)[]),
+]
 
 export const fontSizes = ['small', 'medium', 'large'] as const
 export type FontSize = (typeof fontSizes)[number]
@@ -18,6 +26,8 @@ export type Settings = {
   smoothCaret: boolean
   liveWpm: boolean
   keyboard: boolean
+  /** The same for lessons, which are about finding the keys. */
+  lessonKeyboard: boolean
   /** Show what was typed under a mistake. */
   showTypos: boolean
   /** Show what the current word means in lessons and practice. */
@@ -37,6 +47,7 @@ export const defaultSettings: Settings = {
   smoothCaret: true,
   liveWpm: true,
   keyboard: true,
+  lessonKeyboard: true,
   showTypos: true,
   meanings: false,
   mistakes: 'free',
@@ -48,14 +59,16 @@ export const defaultSettings: Settings = {
 
 export const settingsStore = createStore<Settings>('settings', (raw) => {
   if (!isRecord(raw)) return defaultSettings
-  const flag = (key: 'smoothCaret' | 'liveWpm' | 'keyboard' | 'showTypos' | 'meanings' | 'oppositeShift') =>
-    typeof raw[key] === 'boolean' ? raw[key] : defaultSettings[key]
+  const flag = (
+    key: 'smoothCaret' | 'liveWpm' | 'keyboard' | 'lessonKeyboard' | 'showTypos' | 'meanings' | 'oppositeShift',
+  ) => (typeof raw[key] === 'boolean' ? raw[key] : defaultSettings[key])
   return {
     theme: themes.find((t) => t === raw.theme) ?? defaultSettings.theme,
     fontSize: fontSizes.find((s) => s === raw.fontSize) ?? defaultSettings.fontSize,
     smoothCaret: flag('smoothCaret'),
     liveWpm: flag('liveWpm'),
     keyboard: flag('keyboard'),
+    lessonKeyboard: flag('lessonKeyboard'),
     showTypos: flag('showTypos'),
     meanings: flag('meanings'),
     mistakes: mistakeRules.find((r) => r === raw.mistakes) ?? defaultSettings.mistakes,

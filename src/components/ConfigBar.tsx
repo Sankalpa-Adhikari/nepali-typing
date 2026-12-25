@@ -6,6 +6,7 @@ import {
   Clock,
   FileText,
   Hash,
+  Library,
   type LucideIcon,
   Quote,
   SlidersHorizontal,
@@ -21,6 +22,7 @@ import {
   type TestConfig,
   textIdOf,
   usesWords,
+  wordLimitOf,
 } from '../test/config'
 import type { TypedText } from '../storage/results'
 import { useStore } from '../storage/store'
@@ -192,10 +194,15 @@ function Choices({ config, text, onChange }: Props) {
         )}
       </Card>
       {config.mode === 'document' ? (
-        <Card label="Text">
-          <TextChoice passages value={config.text} text={text} onChange={(id) => onChange({ ...config, text: id })} />
-        </Card>
-      ) : config.mode === 'custom' ? null : (
+        <>
+          <Card label="Text">
+            <TextChoice passages value={config.text} text={text} onChange={(id) => onChange({ ...config, text: id })} />
+          </Card>
+          <WordLimit config={config} onChange={onChange} />
+        </>
+      ) : config.mode === 'custom' ? (
+        <WordLimit config={config} onChange={onChange} />
+      ) : (
         <Card label="Word list" off={fixedText}>
           <Segmented
             look="plain"
@@ -207,6 +214,36 @@ function Choices({ config, text, onChange }: Props) {
         </Card>
       )}
     </>
+  )
+}
+
+type WordLimitProps = {
+  config: Extract<TestConfig, { mode: 'custom' | 'document' }>
+  onChange: (config: TestConfig) => void
+}
+
+/** How many words of the text to type. */
+function WordLimit({ config, onChange }: WordLimitProps) {
+  const texts = useStore(textsStore)
+  const inParts = config.mode === 'custom' && Boolean(pickText(texts, config.amount)?.partSize)
+  const words = wordLimitOf(config)
+  const choose = (next: number) => onChange({ ...config, words: next || undefined })
+  return (
+    <Card label="Words">
+      <Segmented<number>
+        look="plain"
+        label="Words to type"
+        options={[
+          inParts
+            ? { value: 0, label: 'Part', title: 'One part, as set for this text' }
+            : { value: 0, label: 'All', title: 'All of the text' },
+          ...amounts.words.map((amount) => ({ value: amount, label: String(amount), title: `${amount} words` })),
+        ]}
+        value={words ?? 0}
+        onChange={choose}
+      />
+      <CustomAmount mode="words" amount={words} onChange={choose} />
+    </Card>
   )
 }
 
@@ -234,7 +271,7 @@ function TextChoice({ value, onChange, text, passages = false }: TextChoiceProps
           onChange={(event) => onChange(event.target.value || null)}
           {...stylex.props(styles.select)}
         >
-          {passages && <option value="">Passages from this app</option>}
+          {passages && <option value="">App passages</option>}
           {isGone && <option value={chosen}>{text?.name ?? 'Deleted text'}</option>}
           {texts
             .toSorted((a, b) => b.usedAt - a.usedAt)
@@ -250,8 +287,8 @@ function TextChoice({ value, onChange, text, passages = false }: TextChoiceProps
           part {text.number} of {text.count}
         </span>
       )}
-      <Link to="/custom" {...stylex.props(styles.link)}>
-        All texts
+      <Link to="/custom" aria-label="All texts" title="All texts" {...stylex.props(styles.link)}>
+        <Library size={16} aria-hidden />
       </Link>
     </>
   )
@@ -315,7 +352,8 @@ const styles = stylex.create({
     color: colors.accent,
   },
   select: {
-    width: 220,
+    // A document's four cards just fit on one line, too.
+    width: 172,
     minWidth: 0,
     paddingInline: space[2],
     paddingBlock: 5,
@@ -325,5 +363,5 @@ const styles = stylex.create({
     fontSize: font.sm,
   },
   part: { paddingLeft: space[3], fontSize: font.sm, whiteSpace: 'nowrap', color: colors.muted },
-  link: { paddingInline: space[3], paddingBlock: 5, fontSize: font.sm, color: colors.accent },
+  link: { display: 'inline-flex', paddingInline: space[2], paddingBlock: 5, color: colors.accent },
 })

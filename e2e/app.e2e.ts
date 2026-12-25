@@ -50,7 +50,7 @@ test('a test can be started over with the same words', async ({ page }) => {
   // A custom text still counts, as it restarts with the same words anyway.
   await page.goto('/custom/new')
   await page.getByLabel('Text to type').fill('एक दुई तीन चार पाँच छ सात आठ नौ दस')
-  await page.getByLabel('Name', { exact: true }).fill('Count')
+  await page.getByLabel('Title', { exact: true }).fill('Count')
   await page.getByRole('button', { name: 'Save' }).click()
   await page.goto('/?mode=custom')
   const text = await shownWords(page)
@@ -104,6 +104,14 @@ test('a missed word is due for review the next day', async ({ page }) => {
   const words = await typeTest(page, (word, i) => (i === 4 ? `${word}क` : word))
   await expect(page).toHaveURL(/\/results\//)
   await page.getByRole('navigation').getByRole('link', { name: 'Practice' }).click()
+  // The plan comes first, then what to pick from, in groups.
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
+    "Today's plan",
+    'Today',
+    'Your mistakes',
+    'Games',
+  ])
+  await expect(page.getByRole('link', { name: 'All keys' })).toBeVisible()
   const review = page.getByRole('region', { name: 'Review' })
   await expect(review.getByText('Nothing is due today. 1 word comes back later.')).toBeVisible()
 
@@ -208,7 +216,7 @@ test('the daily challenge counts once, and can be copied', async ({ page, contex
   await page.getByRole('button', { name: 'Copy result' }).click()
   await expect(page.getByText('Copied.')).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
-    /^टाइपिङ daily challenge, .+: \d+ WPM, 100% accuracy\nhttp.+\/\?mode=challenge$/,
+    /^बाँदर टाइप daily challenge, .+: \d+ WPM, 100% accuracy\nhttp.+\/\?mode=challenge$/,
   )
 
   await page.goto('/practice')
@@ -358,7 +366,7 @@ test('a document is copied beside its text, until the time runs out', async ({ p
   await page.clock.install()
   await page.goto('/custom')
   await page.getByLabel('Text to type').fill('एक दुई तीन चार पाँच छ\nसात आठ नौ दस एघार बाह्र')
-  await page.getByLabel('Name', { exact: true }).fill('Numbers')
+  await page.getByLabel('Title', { exact: true }).fill('Numbers')
   await page.getByRole('button', { name: 'Save' }).click()
   await page.getByRole('link', { name: 'Type Numbers side by side' }).click()
   const choice = page.getByRole('main').getByRole('combobox', { name: 'Text to copy' })
@@ -407,7 +415,7 @@ test('a document is chosen beside the other kinds of test, in one row', async ({
   expect(await rows()).toBe(1)
   await page.getByText('Document', { exact: true }).first().click()
   await expect(page).toHaveURL(/mode=document&amount=300$/)
-  await expect(cards).toHaveCount(3)
+  await expect(cards).toHaveCount(4)
   expect(await rows()).toBe(1)
 
   await page.getByRole('button', { name: 'Other' }).first().click()
@@ -428,13 +436,13 @@ test('a custom text is chosen from the list above the test', async ({ page }) =>
   const add = async (name: string, text: string) => {
     await page.goto('/custom/new')
     await page.getByLabel('Text to type').fill(text)
-    await page.getByLabel('Name', { exact: true }).fill(name)
+    await page.getByLabel('Title', { exact: true }).fill(name)
     await page.getByRole('button', { name: 'Save' }).click()
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
   }
   await add('First', Array(120).fill('एक').join(' '))
   await page.getByRole('link', { name: 'Edit First' }).click()
-  await page.getByText('50 words', { exact: true }).click()
+  await page.getByRole('radio', { name: '50', exact: true }).check()
   await page.getByRole('button', { name: 'Save' }).click()
   await add('Second', 'दुई तीन')
 
@@ -469,6 +477,53 @@ test('a custom text is chosen from the list above the test', async ({ page }) =>
   await dialog.getByRole('combobox').selectOption({ label: 'First' })
   await dialog.getByRole('button', { name: 'Use this' }).click()
   await expect.poll(() => shownWords(page)).toHaveLength(50)
+})
+
+test('the number of words can be chosen for a custom text and a document', async ({ page }) => {
+  await page.goto('/custom/new')
+  await page.getByLabel('Text to type').fill(Array(120).fill('एक').join(' '))
+  await page.getByLabel('Title', { exact: true }).fill('Ones')
+  await page.getByRole('button', { name: 'Start typing' }).click()
+  expect(await shownWords(page)).toHaveLength(120)
+
+  const cards = page.getByRole('main').locator('fieldset:visible')
+  const words = page.getByRole('main').getByRole('group', { name: 'Words', exact: true }).first()
+  await words.getByText('10', { exact: true }).click()
+  await expect(page).toHaveURL(/words=10$/)
+  await typeTest(page)
+  await expect(page.getByRole('heading', { name: 'Result: custom text, 10 words “Ones”, part 1 of 12' })).toBeVisible()
+  await page.getByRole('link', { name: 'Continue with part 2' }).click()
+  await expect(cards.getByText('part 2 of 12')).toBeVisible()
+
+  // The list goes on with the same number, until the form says otherwise.
+  await cards.getByRole('link', { name: 'All texts' }).click()
+  await expect(page.getByText('120 words, part 2 of 12 is next')).toBeVisible()
+  await page.getByRole('link', { name: 'Continue Ones' }).click()
+  await expect(page).toHaveURL(/words=10$/)
+
+  await words.getByRole('button', { name: 'Other' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Number of words' })
+  await dialog.getByLabel('Words').fill('1000')
+  await dialog.getByRole('button', { name: 'Use this' }).click()
+  await expect(page).toHaveURL(/words=1000$/)
+  await page.getByRole('main').getByText('Document', { exact: true }).first().click()
+  await expect(page).toHaveURL(/mode=document.*words=1000$/)
+  // The widest it gets.
+  await page.goto(`${page.url()}&amount=3540`.replace('amount=300&', ''))
+  await expect(cards.getByRole('button', { name: 'Other: 59' })).toBeVisible()
+  expect(await cards.evaluateAll((all) => new Set(all.map((c) => c.getBoundingClientRect().top)).size)).toBe(1)
+  await words.getByText('25', { exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'Type the document here' })).toBeFocused()
+  expect((await page.getByRole('region', { name: 'Document' }).textContent())!.trim().split(/\s+/)).toHaveLength(25)
+  await words.getByText('All', { exact: true }).click()
+  await expect(page).not.toHaveURL(/words=/)
+
+  await page.goto('/custom')
+  await page.getByRole('link', { name: 'Edit Ones' }).click()
+  await page.getByRole('radio', { name: '50', exact: true }).check()
+  await page.getByRole('button', { name: 'Start typing' }).click()
+  await expect(words.getByText('Part', { exact: true })).toBeVisible()
+  expect(await shownWords(page)).toHaveLength(50)
 })
 
 test('a document stays at the current word when the keyboard is shown', async ({ page }) => {
@@ -506,12 +561,36 @@ test('the keyboard can be hidden during a test, and stays hidden', async ({ page
   await page.goto('/?mode=words&amount=10')
   await expect(area(page)).toBeFocused()
   await expect(key).toBeHidden()
-  await page.getByRole('button', { name: 'Show keyboard' }).click()
-  await expect(key).toBeVisible()
 
+  // Lessons have a choice of their own.
   await page.goto('/?mode=lesson&amount=first')
   await expect(key).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Hide keyboard' })).toBeHidden()
+  // The heading stays at the top.
+  const heading = page.getByRole('main').getByRole('heading', { level: 1 })
+  const { y } = (await heading.boundingBox())!
+  expect(y).toBeLessThan(120)
+  await page.getByRole('button', { name: 'Hide keyboard' }).click()
+  await expect(key).toBeHidden()
+  await expect(area(page)).toBeFocused()
+  expect((await heading.boundingBox())!.y).toBe(y)
+  await page.goto('/?mode=words&amount=10')
+  await page.getByRole('button', { name: 'Show keyboard' }).click()
+  await expect(key).toBeVisible()
+  await page.goto('/?mode=lesson&amount=first')
+  await expect(area(page)).toBeFocused()
+  await expect(key).toBeHidden()
+})
+
+test('the form for a text fills the window, and a long text scrolls inside it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 })
+  await page.goto('/custom/new')
+  const text = page.getByLabel('Text to type')
+  const { height } = (await text.boundingBox())!
+  expect(height).toBeGreaterThan(550)
+  await text.fill(Array(3000).fill('एक').join(' '))
+  expect((await text.boundingBox())!.height).toBe(height)
+  await expect(page.getByRole('button', { name: 'Start typing' })).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(1000)
 })
 
 test('cancelling a text leaves the form, with or without other texts', async ({ page }) => {
@@ -525,9 +604,131 @@ test('cancelling a text leaves the form, with or without other texts', async ({ 
   await page.goto('/custom')
   await page.getByLabel('Text to type').fill('एक दुई')
   await page.getByRole('button', { name: 'Save' }).click()
-  await page.getByRole('link', { name: 'Add a text' }).click()
+  await page.getByRole('link', { name: 'New text' }).click()
   await cancel.click()
   await expect(page.getByRole('heading', { name: 'Custom texts' })).toBeVisible()
+})
+
+test('a theme is chosen in Settings, and kept', async ({ page }) => {
+  await page.goto('/settings')
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
+    'Appearance',
+    'While you type',
+    'Strictness',
+    'Speed and goals',
+    'Your data',
+  ])
+  const html = page.locator('html')
+  for (const [name, background, scheme] of [
+    ['Sindur', 'rgb(255, 255, 255)', 'light'],
+    ['Angar', 'rgb(10, 10, 10)', 'dark'],
+  ] as const) {
+    await page.getByRole('button', { name: 'Theme:' }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+    await expect(html).toHaveCSS('background-color', background)
+    await expect(html).toHaveCSS('color-scheme', scheme)
+  }
+  await page.reload()
+  await expect(html).toHaveCSS('background-color', 'rgb(10, 10, 10)')
+})
+
+test('the theme can be changed below the test, with the mouse or the keyboard', async ({ page }) => {
+  await page.goto('/?mode=document&amount=300')
+  const html = page.locator('html')
+  const input = page.getByRole('textbox', { name: 'Type the document here' })
+  const button = page.getByRole('button', { name: 'Theme:' })
+  const list = page.getByRole('listbox', { name: 'Theme' })
+  const search = page.getByRole('combobox', { name: 'Search themes' })
+  await expect(input).toBeFocused()
+  // Everything still fits in the window.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(720)
+
+  await button.click()
+  await list.getByRole('option', { name: 'Angar' }).click()
+  await expect(list).toBeHidden()
+  await expect(html).toHaveCSS('background-color', 'rgb(10, 10, 10)')
+  await expect(input).toBeFocused()
+
+  await button.press('Enter')
+  await expect(search).toBeFocused()
+  await expect(list.getByRole('option', { name: 'Angar' })).toHaveAttribute('aria-selected', 'true')
+  // Each is shown in its own colors, light ones on a dark page too.
+  await expect(list.locator('[data-swatch=light]')).toHaveCSS('background-color', 'rgb(246, 247, 249)')
+  await expect(list.locator('[data-swatch=dracula]')).toHaveCSS('background-color', 'rgb(40, 42, 54)')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Enter')
+  await expect(html).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+
+  await button.click()
+  await page.keyboard.press('Escape')
+  await expect(list).toBeHidden()
+  await expect(button).toBeFocused()
+  await button.click()
+  await page.mouse.click(5, 300)
+  await expect(list).toBeHidden()
+
+  await input.press('k')
+  await expect(page.getByRole('main').locator('footer')).toHaveCSS('opacity', '0')
+})
+
+test('themes are searched, and shown before they are chosen', async ({ page }) => {
+  await page.goto('/settings')
+  const html = page.locator('html')
+  const button = page.getByRole('button', { name: 'Theme:' })
+  const search = page.getByRole('combobox', { name: 'Search themes' })
+  await button.click()
+  await page.getByRole('option', { name: 'Sindur' }).click()
+
+  await button.click()
+  await search.fill('solarized d')
+  await expect(page.getByRole('option')).toHaveText(['Solarized dark'])
+  await expect(html).toHaveCSS('background-color', 'rgb(0, 43, 54)')
+  await expect(html).toHaveCSS('color-scheme', 'dark')
+  await search.press('Escape')
+  await expect(html).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(button).toHaveAccessibleName('Theme: Sindur')
+
+  await button.click()
+  await search.fill('no such theme')
+  await expect(page.getByText('No theme has that name.')).toBeVisible()
+  await search.fill('dracula')
+  await page.getByRole('option', { name: 'Dracula' }).hover()
+  await expect(html).toHaveCSS('background-color', 'rgb(40, 42, 54)')
+  await search.press('Enter')
+  await expect(button).toBeFocused()
+
+  // The form knows about it, and doesn't save the old one again.
+  await page.getByRole('switch', { name: 'Live speed' }).click()
+  await page.reload()
+  await expect(button).toHaveAccessibleName('Theme: Dracula')
+  await expect(html).toHaveCSS('background-color', 'rgb(40, 42, 54)')
+
+  // Nothing of it is left behind by a theme of the app's own.
+  await button.click()
+  await page.getByRole('option', { name: 'Angar' }).click()
+  await expect(html).toHaveCSS('background-color', 'rgb(10, 10, 10)')
+})
+
+test('the menu is made of icons, which show their names', async ({ page }) => {
+  await page.goto('/practice')
+  const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
+  const keys = page.getByRole('navigation').getByRole('link', { name: 'Keys' })
+  const name = keys.getByText('Keys')
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Practice' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(name).toHaveCSS('opacity', '0')
+  await keys.hover()
+  await expect(name).toHaveCSS('opacity', '1')
+
+  // All of them fit on a small phone.
+  await page.setViewportSize({ width: 320, height: 600 })
+  await expect(links).toHaveCount(6)
+  for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await keys.click()
+  await expect(page).toHaveURL(/\/keys$/)
 })
 
 test('settings changed in another tab show up, and are not overwritten', async ({ page, context }) => {

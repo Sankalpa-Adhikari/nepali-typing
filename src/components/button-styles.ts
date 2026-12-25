@@ -31,6 +31,14 @@ export const buttonStyles = stylex.create({
     backgroundColor: { default: colors.surface, ':hover': colors.border },
     color: colors.foreground,
   },
+  /** Only an icon, so it needs an aria-label and a title. */
+  icon: {
+    width: 38,
+    paddingInline: 0,
+    backgroundColor: { default: 'transparent', ':hover': colors.surface },
+    color: { default: colors.muted, ':hover': colors.foreground, ':focus-visible': colors.foreground },
+    outlineColor: colors.accent,
+  },
   danger: {
     backgroundColor: { default: 'transparent', ':hover': colors.surface },
     color: colors.error,

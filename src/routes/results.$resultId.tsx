@@ -54,8 +54,8 @@ function ResultPage() {
   const texts = useStore(textsStore)
   const custom = texts.find((t) => t.id === textIdOf(result.config))
   const textGone = (result.config.mode === 'custom' || textIdOf(result.config) !== null) && !custom
-  // A document is always the whole text.
-  const part = custom && result.config.mode === 'custom' ? currentPart(custom) : undefined
+  // A document always starts at the beginning of the text.
+  const part = custom && result.config.mode === 'custom' ? currentPart(custom, result.config.words) : undefined
   const reviews = useStore(reviewStore)
   const reviewed = result.config.mode === 'practice' && result.config.amount === 'review'
   // The words typed right won't be due again today.

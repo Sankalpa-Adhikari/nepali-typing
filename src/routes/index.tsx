@@ -6,6 +6,7 @@ import { ConfigBar } from '../components/ConfigBar'
 import { DocumentArea } from '../components/DocumentArea'
 import { Keyboard } from '../components/Keyboard'
 import { LessonHeader } from '../components/LessonHeader'
+import { ThemeMenu } from '../components/ThemeMenu'
 import { TypingArea } from '../components/TypingArea'
 import { findMeaning, useMeanings } from '../nepali/meanings'
 import { keyStatsStore } from '../storage/practice'
@@ -51,8 +52,9 @@ function Test({ run }: { run: Run }) {
   const { config, pace } = run
   const navigate = useNavigate()
   const settings = useStore(settingsStore)
-  // A lesson is about finding the keys, so it always shows them.
-  const showKeyboard = settings.keyboard || config.mode === 'lesson'
+  // Hiding it for tests shouldn't hide it where the keys are learned.
+  const keyboardSetting = config.mode === 'lesson' ? 'lessonKeyboard' : 'keyboard'
+  const showKeyboard = settings[keyboardSetting]
   const weak = weakKeys(useStore(keyStatsStore))
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const { state, press, backspace, restart, repeat } = useTypingTest(run, (done) => {
@@ -106,8 +108,8 @@ function Test({ run }: { run: Run }) {
   }
 
   return (
-    <div {...stylex.props(styles.page, dense && styles.dense, config.mode === 'lesson' && styles.centered)}>
-      <div {...stylex.props(styles.fades, config.mode !== 'lesson' && styles.top, focusMode && styles.faded)}>
+    <div {...stylex.props(styles.page, dense && styles.dense)}>
+      <div {...stylex.props(styles.fades, styles.top, focusMode && styles.faded)}>
         {config.mode === 'lesson' ? (
           <LessonHeader lesson={findLesson(config.amount)} />
         ) : (
@@ -168,21 +170,22 @@ function Test({ run }: { run: Run }) {
           >
             <Repeat size={16} aria-hidden /> Repeat
           </button>
-          {config.mode !== 'lesson' && (
-            <button
-              type="button"
-              onClick={() => {
-                settingsStore.set({ ...settings, keyboard: !settings.keyboard })
-                inputRef.current?.focus()
-              }}
-              {...stylex.props(styles.action)}
-            >
-              <KeyboardIcon size={16} aria-hidden /> {settings.keyboard ? 'Hide keyboard' : 'Show keyboard'}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              settingsStore.set({ ...settings, [keyboardSetting]: !showKeyboard })
+              inputRef.current?.focus()
+            }}
+            {...stylex.props(styles.action)}
+          >
+            <KeyboardIcon size={16} aria-hidden /> {showKeyboard ? 'Hide keyboard' : 'Show keyboard'}
+          </button>
         </div>
         {showKeyboard && <Keyboard next={nextChar(state)} weak={weak} onPress={press} onBackspace={backspace} />}
       </div>
+      <footer {...stylex.props(styles.footer, dense && styles.denseFooter, styles.fades, focusMode && styles.faded)}>
+        <ThemeMenu onChosen={() => inputRef.current?.focus()} />
+      </footer>
     </div>
   )
 }
@@ -191,14 +194,15 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
 
 const styles = stylex.create({
   page: { display: 'flex', flexDirection: 'column', flexGrow: 1, gap: space[6] },
-  /** The config bar stays near the header, a little lower in a tall window, with the test in the middle of what is left. */
+  /** The config bar or a lesson's heading stays near the header, a little lower in a tall window, with the test in the middle of what is left. */
   top: { marginTop: 'clamp(-6px, 8vh - 62px, 48px)' },
-  /** A lesson's heading belongs to the test, so they are in the middle together. */
-  centered: { flexGrow: 0, marginBlock: 'auto' },
   test: { display: 'grid', gap: space[6], marginBlock: 'auto', gridTemplateColumns: 'minmax(0, 1fr)' },
   dense: { gap: space[3] },
   /** Without the keyboard, makes up for the header and the config bar, so the words are in the middle of the window. */
   alone: { paddingBottom: 'clamp(0px, 100vh - 500px, 8vh + 48px)' },
+  /** Mostly in the space that the page leaves at its end, so that the keyboard still fits above it. */
+  footer: { display: 'flex', justifyContent: 'flex-end', marginTop: -20, marginBottom: -24 },
+  denseFooter: { marginTop: -8 },
   fades: { transitionProperty: 'opacity', transitionDuration: '200ms' },
   faded: { opacity: { default: 0, ':focus-within': 1 } },
   above: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', alignItems: 'center', minHeight: 42 },

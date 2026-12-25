@@ -58,9 +58,27 @@ export function partStarts(words: readonly string[], size: number): number[] {
   return starts
 }
 
-/** The part to type next, and the position after it: 0 once the text is finished. */
-export function currentPart({ text, partSize, position }: CustomText): Part & { words: string[]; next: number } {
+/**
+ * The part to type next, and the position after it: 0 once the text is finished. With a
+ * `limit`, it's exactly that many words from the position on, or what is left of the text.
+ */
+export function currentPart(
+  { text, partSize, position }: CustomText,
+  limit?: number,
+): Part & { words: string[]; next: number } {
   const words = toWords(text)
+  if (limit) {
+    const start = position < words.length ? position : 0
+    const end = start + limit
+    // What was typed in parts of another size counts as if it had been in parts of this one.
+    const before = Math.ceil(start / limit)
+    return {
+      words: words.slice(start, end),
+      number: before + 1,
+      count: before + Math.ceil((words.length - start) / limit),
+      next: end < words.length ? end : 0,
+    }
+  }
   const starts = partStarts(words, partSize)
   const index = Math.max(
     0,
