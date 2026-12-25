@@ -306,6 +306,54 @@ test('a lesson earns stars and XP, which are celebrated once', async ({ page }) 
   await expect(page.getByRole('banner').getByRole('link', { name: 'Streak: 1 day', exact: true })).toBeVisible()
 })
 
+test('another lesson can be picked from the list beside a lesson', async ({ page }) => {
+  await page.goto('/?mode=lesson&amount=first-keys')
+  const open = page.getByRole('button', { name: 'All lessons' })
+  const sheet = page.getByRole('dialog', { name: 'All lessons' })
+  await open.click()
+  await expect(sheet.getByRole('listitem')).toHaveCount(84)
+  await expect(sheet.getByRole('link', { name: /First keys/ })).toBeFocused()
+
+  // Closing it goes back to the typing: with Esc, with a click beside it, or by picking the same lesson.
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  await expect(area(page)).toBeFocused()
+  await open.click()
+  await page.mouse.click(20, 300)
+  await expect(sheet).toHaveCount(0)
+  await open.click()
+  await sheet.getByRole('link', { name: /First keys/ }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(area(page)).toBeFocused()
+
+  await open.click()
+  await sheet.getByRole('link', { name: /The halant/ }).click()
+  await expect(page).toHaveURL(/amount=halant/)
+  await expect(page.getByRole('heading', { name: /The halant/ })).toBeVisible()
+  await expect(sheet).toHaveCount(0)
+  await expect(area(page)).toBeFocused()
+})
+
+test('the buttons above a lesson go to the one before and after', async ({ page }) => {
+  await page.goto('/?mode=lesson&amount=first-keys')
+  const previous = page.getByLabel('Previous lesson')
+  const next = page.getByLabel('Next lesson')
+  await expect(previous).toBeDisabled()
+  await next.click()
+  await expect(page).toHaveURL(/amount=r-t-s/)
+  await expect(area(page)).toBeFocused()
+  await previous.click()
+  await expect(page).toHaveURL(/amount=first-keys/)
+  await expect(area(page)).toBeFocused()
+
+  // The last lesson.
+  await page.getByRole('button', { name: 'All lessons' }).click()
+  await page.getByRole('dialog').getByRole('link').last().click()
+  await expect(page.getByRole('heading', { name: /^84\./ })).toBeVisible()
+  await expect(next).toBeDisabled()
+  await expect(previous).toBeEnabled()
+})
+
 test('one path joins all of the lessons, on wide and narrow screens', async ({ page }) => {
   await page.goto('/lessons')
   const lessons = page.getByRole('main').getByRole('listitem')
