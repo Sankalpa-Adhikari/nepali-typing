@@ -59,7 +59,7 @@ Time and words tests use one of four lists: **Common** (everyday words), **Exten
 
 ## Lessons
 
-84 lessons teach the layout a few keys at a time, from क न म ा through every vowel and consonant of the alphabet to conjuncts, the forms of र, punctuation and digits, then go on to harder conjuncts, letters that are easy to confuse, and everyday topics such as food and animals. Each starts with made-up syllables for the new keys, then uses real words that need only the keys taught so far. 90% accuracy passes and earns a star, 95% earns two and 98% three. Stars come from your best attempt, so you never lose them. Every lesson is open from the start. The lesson plan is in `src/nepali/lessons.ts`; words added to the word list show up in lessons by themselves.
+84 lessons teach the layout a few keys at a time, from क न म ा through every vowel and consonant of the alphabet to conjuncts, the forms of र, punctuation and digits, then go on to harder conjuncts, letters that are easy to confuse, and everyday topics such as food and animals. Each starts with made-up syllables for the new keys, then uses real words that need only the keys taught so far. 90% accuracy passes and earns a star, 95% earns two and 98% three. Stars come from your best attempt, so you never lose them. Every lesson is open from the start, and the buttons above a lesson go to the one before or after, or list them all at the side, to switch without leaving the page. The lesson plan is in `src/nepali/lessons.ts`; words added to the word list show up in lessons by themselves.
 
 ## Practice
 

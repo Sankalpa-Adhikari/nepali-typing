@@ -111,7 +111,7 @@ function Test({ run }: { run: Run }) {
     <div {...stylex.props(styles.page, dense && styles.dense)}>
       <div {...stylex.props(styles.fades, styles.top, focusMode && styles.faded)}>
         {config.mode === 'lesson' ? (
-          <LessonHeader lesson={findLesson(config.amount)} />
+          <LessonHeader lesson={findLesson(config.amount)} onSheetClosed={() => inputRef.current?.focus()} />
         ) : (
           <ConfigBar config={config} text={run.text} onChange={changeConfig} />
         )}
