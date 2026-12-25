@@ -40,6 +40,15 @@ describe('parts of a text', () => {
     expect(partStarts(words, 0)).toEqual([0])
   })
 
+  it('are exactly as long as asked for, from the place on', () => {
+    const words = plain(130).map((w, i) => (i % 13 === 12 ? `${w}।` : w))
+    const text = make(words, { position: 56 })
+    expect(currentPart(text, 25)).toEqual({ words: words.slice(56, 81), number: 4, count: 6, next: 81 })
+    expect(currentPart({ ...text, position: 106 }, 25)).toMatchObject({ number: 6, count: 6, next: 0 })
+    expect(currentPart(text, 1000)).toEqual({ words: words.slice(56), number: 2, count: 2, next: 0 })
+    expect(currentPart(make(words), 1000)).toMatchObject({ number: 1, count: 1, next: 0 })
+  })
+
   it('keep the place when the part size changes or the end is edited', () => {
     const text = make(plain(400), { position: 100 })
     expect(currentPart({ ...text, partSize: 200 })).toMatchObject({ number: 1, count: 2 })

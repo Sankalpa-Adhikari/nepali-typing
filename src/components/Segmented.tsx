@@ -10,19 +10,29 @@ type Props<T extends string | number> = {
   onChange: (value: T) => void
   /** `plain` marks the choice by color and weight alone, for rows of many small groups. */
   look?: 'raised' | 'plain'
+  /** As wide as there is room, with the same width for every choice. */
+  fill?: boolean
 }
 
 /** A row of choices: real radio buttons, so arrow keys and screen readers work as usual. */
-export function Segmented<T extends string | number>({ label, options, value, onChange, look = 'raised' }: Props<T>) {
+export function Segmented<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+  look = 'raised',
+  fill = false,
+}: Props<T>) {
   const name = useId()
   return (
-    <div role="radiogroup" aria-label={label} {...stylex.props(styles.group)}>
+    <div role="radiogroup" aria-label={label} {...stylex.props(styles.group, fill && styles.fill)}>
       {options.map((option) => (
         <label
           key={option.value}
           title={option.title}
           {...stylex.props(
             styles.option,
+            fill && styles.centered,
             option.value === value && styles.selected,
             option.value === value && look === 'raised' && styles.raised,
             look === 'plain' && styles.plain,
@@ -45,6 +55,7 @@ export function Segmented<T extends string | number>({ label, options, value, on
 
 const styles = stylex.create({
   group: { display: 'flex', flexWrap: 'wrap', gap: 2 },
+  fill: { display: 'grid', gridAutoFlow: 'column', gridAutoColumns: '1fr', textAlign: 'center' },
   option: {
     position: 'relative',
     display: 'inline-flex',
@@ -67,6 +78,7 @@ const styles = stylex.create({
   },
   // Small, so that the config bar fits on one line. On a narrow screen it's in a dialog, with more room.
   plain: { gap: 4, paddingInline: 6, fontSize: { default: font.xs, [media.narrow]: font.sm } },
+  centered: { justifyContent: 'center' },
   raised: { backgroundColor: colors.background },
   radio: { position: 'absolute', inset: 0, margin: 0, opacity: 0, cursor: 'pointer' },
 })

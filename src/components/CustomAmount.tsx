@@ -8,17 +8,22 @@ import { toggleStyles } from './toggle-styles'
 import { Button } from './ui'
 import { capitalize } from '../util'
 
-type Props = { mode: 'time' | 'words' | 'document'; amount: number; onChange: (amount: number) => void }
+type Props = {
+  mode: 'time' | 'words' | 'document'
+  /** Undefined if no number is chosen. */
+  amount: number | undefined
+  onChange: (amount: number) => void
+}
 
 /** The pencil after the usual amounts, for another one: asks for any number within the limits. */
 export function CustomAmount({ mode, amount, onChange }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const isOther = !(amounts[mode] as readonly number[]).includes(amount)
+  const isOther = amount !== undefined && !(amounts[mode] as readonly number[]).includes(amount)
   // A document's time is asked for in minutes, though it's kept in seconds.
   const { min, max } = mode === 'document' ? { min: 1, max: limits.time.max / 60 } : limits[mode]
   const scale = mode === 'document' ? 60 : 1
   const unit = { time: 'seconds', words: 'words', document: 'minutes' }[mode]
-  const shown = Math.round((amount / scale) * 100) / 100
+  const shown = amount === undefined ? '' : Math.round((amount / scale) * 100) / 100
 
   const form = useAppForm({
     defaultValues: { amount: String(shown) },

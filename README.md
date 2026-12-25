@@ -39,7 +39,19 @@ Every push to `main` that passes the checks is published to GitHub Pages. This n
 
 **Repeat**, next to Restart, starts over with the same words. For tests that restart with the same words anyway, such as custom texts and documents, the two do the same.
 
-**Hide keyboard**, beside them, takes the keyboard off the screen until you show it again. It's the same setting as in Settings. Lessons always show it.
+The button at the bottom right changes the theme, as Settings does. See [Themes](#themes).
+
+**Hide keyboard**, beside Repeat, takes the keyboard off the screen until you show it again. It's the same setting as in Settings. Lessons remember their own choice.
+
+## Themes
+
+There are 193 themes: six of the app's own, and the 187 of Monkeytype. The list can be searched, and the page shows each theme as you point at it or move to it with the arrow keys. Enter or a click chooses it; Esc goes back to the one you had.
+
+`scripts/monkeytype-themes.ts` makes `src/monkeytype-themes.ts` from a copy of Monkeytype's repository. It makes colors darker or lighter where text would be hard to read, so some differ a little from the originals. Only colors are taken over, not the animations and background effects that a few themes have. Monkeytype's "dark" is called "Monkey dark" here.
+
+```sh
+bun scripts/monkeytype-themes.ts ../monkeytype-master && bun run format
+```
 
 ## Words
 
@@ -51,7 +63,7 @@ Time and words tests use one of four lists: **Common** (everyday words), **Exten
 
 ## Practice
 
-The Practice page has:
+The Practice page starts with today's plan. Below it are the things to pick yourself: what is new today, your mistakes, and games.
 
 - **Today's plan:** review, weak keys and the next lesson, one after the other. It leaves out what there is nothing to do for.
 - **Daily challenge:** 30 words that are the same for everyone on that day. The first try is saved to the history, and can be copied as text to send to friends.
@@ -91,13 +103,15 @@ In Settings, and for every kind of test, lessons included:
 
 ## Custom texts
 
-With **Custom** chosen, pick a text from the list above the test. "All texts" is where you add and edit them.
+With **Custom** chosen, pick a text from the list above the test. The books beside it lead to all texts, where you add and edit them.
+
+Beside the list, choose how many words to type: 10, 25, 50, 100, or any number up to 1000 with the pencil. Each test then goes on for that many words from where you left off. "Part" or "All" goes back to what is set for the text. Tests with a number of words are listed separately in the history.
 
 Save as many texts as you like by name, each up to 100,000 characters. Long ones are typed in parts of about 50, 100 or 200 words, split where sentences end, and the app remembers which part comes next.
 
 ## Document
 
-**Document**, next to Custom, shows a text on one side and an empty page to copy it to on the other, for 1 to 60 minutes, as in a typing exam. Choose one of your custom texts, which keeps its paragraphs and is typed from the start, or passages from the app. The word to type is marked in the text, which you can scroll to read ahead. The time starts with your first key, and the test ends early if you finish the text. Results go into the history, but aren't personal bests, and there is no pace caret.
+**Document**, next to Custom, shows a text on one side and an empty page to copy it to on the other, for 1 to 60 minutes, as in a typing exam. Choose one of your custom texts, which keeps its paragraphs and is typed from the start, or passages from the app. You can also choose how many words to copy, counted from the start. The word to type is marked in the text, which you can scroll to read ahead. The time starts with your first key, and the test ends early if you finish the text, or the words you chose. Results go into the history, but aren't personal bests, and there is no pace caret.
 
 ## Pace caret
 
@@ -137,4 +151,4 @@ The layout is the "Nepali Unicode Romanized Layout" for Windows, with its Ctrl a
 
 ## Licence
 
-[GPL-3.0](LICENSE). Inspired by [MonkeyType](https://github.com/monkeytypegame/monkeytype), which uses the same licence.
+[GPL-3.0](LICENSE). Inspired by [MonkeyType](https://github.com/monkeytypegame/monkeytype), which uses the same licence. Most of the themes are Monkeytype's.

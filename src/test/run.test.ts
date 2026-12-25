@@ -192,6 +192,17 @@ describe('finishing a run', () => {
     expect(app.openRun(search('custom', 'ta'))?.text?.number).toBe(2)
   })
 
+  it('goes on by the number of words asked for', async () => {
+    const app = await open()
+    app.textsStore.set([long])
+    const asked = { ...search('custom', 'ta'), words: 20 }
+    const result = complete(app.openRun(asked))
+    expect(result.text).toEqual({ name: 'Long', number: 1, count: 8 })
+    expect(app.describeResult(result)).toBe('custom text, 20 words “Long”')
+    expect(app.openRun(asked)?.words()).toEqual(numbered(20, 20))
+    expect((await open()).resultsStore.get()[0]?.config).toEqual(result.config)
+  })
+
   it('still saves the result when the text was deleted meanwhile', async () => {
     const app = await open()
     app.textsStore.set([long, short])
@@ -219,6 +230,16 @@ describe('a document', () => {
     expect(app.textsStore.get()[0]?.position).toBe(50)
     // It's still the same kind once it was stored and read again.
     expect((await open()).resultsStore.get()[0]?.config).toEqual(result.config)
+  })
+
+  it('can be only the first words of a text', async () => {
+    const app = await open()
+    app.textsStore.set([{ ...long, text: `${numbered(0, 15).join(' ')}\n${numbered(15, 30).join('\n')}`, position: 5 }])
+    const run = app.openRun({ ...document('ta'), words: 16 })!
+    expect(run.words()).toEqual(numbered(0, 16))
+    expect(run.paragraphs).toEqual([0, 15])
+    // A number that isn't allowed is left out.
+    expect(app.openRun({ ...document('ta'), words: 3 })?.words()).toHaveLength(45)
   })
 
   it('is made of passages without a text, and never of another text than asked for', async () => {

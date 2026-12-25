@@ -8,7 +8,8 @@ export const colors = stylex.defineVars({
   foreground: '#1b2333',
   /** Secondary text, and words not typed yet. */
   muted: '#586479',
-  accent: '#1f4fbf',
+  /** The dark theme's amber, as bright as it can be and still be read on both background and surface. */
+  accent: '#9c5800',
   accentForeground: '#ffffff',
   error: '#bf2536',
 })

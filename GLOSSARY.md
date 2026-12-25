@@ -9,7 +9,7 @@ A finished test that goes into the history. Daily time and key learning are sepa
 _Avoid_: Valid test, saved test
 
 **Kind**:
-What makes tests comparable with each other, such as "60 seconds with punctuation" or one particular custom text. Tests that stop on errors are a kind of their own. Every test has a kind, whether or not that kind can have a personal best.
+What makes tests comparable with each other, such as "60 seconds with punctuation" or one particular custom text, by the number of words if one was chosen. Tests that stop on errors are a kind of their own. Every test has a kind, whether or not that kind can have a personal best.
 _Avoid_: Type of test, mode (a mode is only one part of a kind)
 
 **Repeat**:
@@ -69,7 +69,7 @@ A test whose words depend only on the date. The first try of a day is a counted 
 _Avoid_: Daily test
 
 **Document test**:
-A timed test that copies a whole text, shown on one side, to an empty page on the other. It ends when the time runs out or the text is finished, and doesn't touch the typist's place in a custom text.
+A timed test that copies a text, or a chosen number of words from its start, from one side to an empty page on the other. It ends when the time runs out or those words are finished, and doesn't touch the typist's place in a custom text.
 _Avoid_: Copy test, exam
 
 **Game**:

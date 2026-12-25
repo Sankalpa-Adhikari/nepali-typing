@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { Columns2, Pencil, Play, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { useRef } from 'react'
 import { Dialog, DialogActions } from '../components/Dialog'
 import { TextForm } from '../components/TextForm'
@@ -8,7 +9,7 @@ import { Button, PageTitle } from '../components/ui'
 import { configStore } from '../storage/settings'
 import { useStore } from '../storage/store'
 import { deleteText, textsStore, updateText } from '../storage/texts'
-import { makeConfig, toSearch } from '../test/config'
+import { makeConfig, toSearch, wordLimitOf } from '../test/config'
 import { currentPart, type CustomText, wordCount } from '../test/texts'
 import { chooseUsualTest } from '../test/run'
 import { colors, font, media, space } from '../tokens.stylex'
@@ -28,16 +29,21 @@ function TextsPage() {
     )
   return (
     <>
-      <PageTitle note={note}>Custom texts</PageTitle>
-      <div>
-        <Link
-          to="/custom/$textId"
-          params={{ textId: 'new' }}
-          {...stylex.props(buttonStyles.base, buttonStyles.primary)}
-        >
-          Add a text
-        </Link>
-      </div>
+      <PageTitle
+        note={note}
+        action={
+          <Link
+            to="/custom/$textId"
+            params={{ textId: 'new' }}
+            aria-label="New text"
+            {...stylex.props(buttonStyles.base, buttonStyles.primary)}
+          >
+            <Plus size={16} aria-hidden /> New
+          </Link>
+        }
+      >
+        Custom texts
+      </PageTitle>
       <ul {...stylex.props(styles.list)}>
         {texts
           .toSorted((a, b) => b.usedAt - a.usedAt)
@@ -51,11 +57,12 @@ function TextsPage() {
 
 function Row({ text }: { text: CustomText }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const { number, count } = currentPart(text)
-  const started = text.position > 0
   const words = wordCount(text.text)
+  // As many words as last time, if a number was chosen above the test.
   const usual = configStore.get()
   const config = makeConfig('custom', text.id, usual)
+  const { number, count } = currentPart(text, wordLimitOf(config))
+  const started = number > 1
   // For as long as the last document, if that was the last test.
   const document = makeConfig('document', usual.mode === 'document' ? usual.amount : undefined, {
     ...usual,
@@ -81,32 +88,44 @@ function Row({ text }: { text: CustomText }) {
           aria-label={`${started ? 'Continue' : 'Type'} ${text.name}`}
           {...stylex.props(buttonStyles.base, buttonStyles.quiet)}
         >
-          {started ? 'Continue' : 'Type'}
+          <Play size={16} aria-hidden /> {started ? 'Continue' : 'Type'}
         </Link>
         <Link
           to="/"
           search={toSearch(document)}
           onClick={() => chooseUsualTest(document)}
           aria-label={`Type ${text.name} side by side`}
-          {...stylex.props(buttonStyles.base, buttonStyles.quiet)}
+          title="Type side by side"
+          {...stylex.props(buttonStyles.base, buttonStyles.icon)}
         >
-          Side by side
+          <Columns2 size={18} aria-hidden />
         </Link>
         {started && (
-          <Button aria-label={`Start ${text.name} over`} onClick={() => updateText(text.id, { position: 0 })}>
-            Start over
+          <Button
+            look="icon"
+            aria-label={`Start ${text.name} over`}
+            title="Start over"
+            onClick={() => updateText(text.id, { position: 0 })}
+          >
+            <RotateCcw size={18} aria-hidden />
           </Button>
         )}
         <Link
           to="/custom/$textId"
           params={{ textId: text.id }}
           aria-label={`Edit ${text.name}`}
-          {...stylex.props(buttonStyles.base, buttonStyles.quiet)}
+          title="Edit"
+          {...stylex.props(buttonStyles.base, buttonStyles.icon)}
         >
-          Edit
+          <Pencil size={18} aria-hidden />
         </Link>
-        <Button look="danger" aria-label={`Delete ${text.name}`} onClick={() => dialog.current?.showModal()}>
-          Delete
+        <Button
+          look="icon"
+          aria-label={`Delete ${text.name}`}
+          title="Delete"
+          onClick={() => dialog.current?.showModal()}
+        >
+          <Trash2 size={18} aria-hidden />
         </Button>
       </div>
       <Dialog ref={dialog} title="Delete this text?">
@@ -127,7 +146,7 @@ function Row({ text }: { text: CustomText }) {
 }
 
 const styles = stylex.create({
-  list: { marginTop: space[6], marginBottom: 0, padding: 0, listStyle: 'none' },
+  list: { margin: 0, padding: 0, listStyle: 'none' },
   row: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -150,6 +169,6 @@ const styles = stylex.create({
     lineHeight: 1.7,
   },
   details: { fontSize: font.sm, color: colors.muted },
-  actions: { display: 'flex', flexWrap: 'wrap', gap: space[2] },
+  actions: { display: 'flex', flexWrap: 'wrap', gap: space[1] },
   dialogText: { margin: 0 },
 })

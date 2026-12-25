@@ -10,7 +10,7 @@ export function CopyResult({ result }: { result: Result }) {
   const [state, setState] = useState<'copied' | 'failed'>()
   const date = new Date(result.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
   const text = [
-    `टाइपिङ daily challenge, ${date}: ${Math.round(result.wpm)} WPM, ${shownAccuracy(result.accuracy)}% accuracy`,
+    `बाँदर टाइप daily challenge, ${date}: ${Math.round(result.wpm)} WPM, ${shownAccuracy(result.accuracy)}% accuracy`,
     `${window.location.origin}${import.meta.env.BASE_URL}?mode=challenge`,
   ].join('\n')
 
