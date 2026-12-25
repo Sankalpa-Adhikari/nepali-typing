@@ -68,6 +68,10 @@ _Avoid_: Daily goal, which is about XP
 A test whose words depend only on the date. The first try of a day is a counted test, and later ones are repeats.
 _Avoid_: Daily test
 
+**Document test**:
+A timed test that copies a whole text, shown on one side, to an empty page on the other. It ends when the time runs out or the text is finished, and doesn't touch the typist's place in a custom text.
+_Avoid_: Copy test, exam
+
 **Game**:
 Guess the word, Fill in the spelling and Falling words. A game adds daily time, XP and words to review, but is never a test and has no result.
 _Avoid_: Test

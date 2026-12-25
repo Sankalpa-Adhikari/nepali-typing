@@ -26,6 +26,17 @@ export const wordCount = (text: string) => (text.trim() ? toWords(text).length :
 
 const endsSentence = (word: string) => /[।॥?!.]["')]*$/.test(word)
 
+/** A whole text as words, and the number of the word that each paragraph starts with. */
+export function toDocument(text: string): { words: string[]; paragraphs: number[] } {
+  const words: string[] = []
+  const paragraphs: number[] = []
+  for (const paragraph of text.trim().split(/\s*\n\s*/)) {
+    paragraphs.push(words.length)
+    words.push(...toWords(paragraph))
+  }
+  return { words, paragraphs }
+}
+
 /** Where each part starts. Parts end with a sentence if one ends nearby, and there is no tiny last part. */
 export function partStarts(words: readonly string[], size: number): number[] {
   const starts = [0]

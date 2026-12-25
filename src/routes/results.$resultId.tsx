@@ -22,7 +22,7 @@ import { currentPart } from '../test/texts'
 import { wasKept } from '../test/run'
 import { useToday } from '../test/useToday'
 import { shownAccuracy } from '../test/stats'
-import { toSearch, usesWords } from '../test/config'
+import { textIdOf, toSearch, usesWords } from '../test/config'
 import { kindOf, notCountedNotes } from '../test/counting'
 import { colors, font, media, radius, space } from '../tokens.stylex'
 
@@ -52,9 +52,10 @@ function ResultPage() {
   const { result, reward, best } = Route.useLoaderData()
   const { characters, samples } = result
   const texts = useStore(textsStore)
-  const custom = texts.find((t) => t.id === result.config.amount)
-  const textGone = result.config.mode === 'custom' && !custom
-  const part = custom && currentPart(custom)
+  const custom = texts.find((t) => t.id === textIdOf(result.config))
+  const textGone = (result.config.mode === 'custom' || textIdOf(result.config) !== null) && !custom
+  // A document is always the whole text.
+  const part = custom && result.config.mode === 'custom' ? currentPart(custom) : undefined
   const reviews = useStore(reviewStore)
   const reviewed = result.config.mode === 'practice' && result.config.amount === 'review'
   // The words typed right won't be due again today.
@@ -64,7 +65,7 @@ function ResultPage() {
     ? reviewDone
       ? 'Take a test'
       : 'Review more words'
-    : result.config.mode === 'challenge' || result.config.amount === 'today'
+    : result.config.mode === 'challenge' || result.config.amount === 'today' || (custom && !part)
       ? 'Type it again'
       : result.config.mode === 'practice'
         ? 'Practise again'

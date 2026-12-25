@@ -48,6 +48,10 @@ describe('countTest', () => {
       { ...noBest, notCounted: 'short', textMovesOn: true },
     ],
     ['custom, repeated', config('custom', 'ta'), typed(), true, { ...noBest, notCounted: 'repeat' }],
+    ['document', config('document', 20), typed(), false, noBest],
+    ['document, abandoned', config('document', 20), typed({ idle: 5 }), false, abandoned],
+    ['document, finished early after a pause', config('document', 60), typed({ idle: 5 }), false, noBest],
+    ['document, short', config('document', 60), typed({ words: 9 }), false, { ...noBest, notCounted: 'short' }],
     ['practice', config('practice', 'weak'), typed(), false, { ...noBest, notCounted: 'practice' }],
     ['lesson', config('lesson'), typed(), false, { ...noBest, notCounted: 'lesson' }],
   ])('%s', (_, config, test, repeated, expected) => {
@@ -95,6 +99,9 @@ describe('kindOf', () => {
       id(config('quote', 'short')),
       id(config('custom', 'ta')),
       id(config('custom', 'tb')),
+      id(config('document', 60)),
+      id(config('document', 300)),
+      id(config('document', 60, { text: 'ta' })),
     ]
     expect(new Set(kinds).size).toBe(kinds.length)
   })
@@ -122,5 +129,6 @@ describe('canRace', () => {
     expect(canRace(config('practice'), 'best')).toBe(false)
     expect(canRace(config('practice'), 'average')).toBe(false)
     expect(canRace(config('lesson'), 'custom')).toBe(false)
+    expect(canRace(config('document'), 'custom')).toBe(false)
   })
 })

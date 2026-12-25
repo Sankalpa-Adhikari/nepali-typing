@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { Link } from '@tanstack/react-router'
-import { Clock, PencilLine, Quote, SlidersHorizontal, WholeWord } from 'lucide-react'
+import { SlidersHorizontal } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
 import {
   amounts,
@@ -9,9 +9,12 @@ import {
   modes,
   type PracticeKind,
   type TestConfig,
+  textIdOf,
   usesWords,
 } from '../test/config'
 import type { TypedText } from '../storage/results'
+import { useStore } from '../storage/store'
+import { textsStore } from '../storage/texts'
 import type { WordLevel } from '../nepali/words'
 import { colors, font, media, radius, space } from '../tokens.stylex'
 import { CustomAmount } from './CustomAmount'
@@ -19,13 +22,11 @@ import { Dialog, DialogActions } from './Dialog'
 import { Segmented } from './Segmented'
 import { toggleStyles } from './toggle-styles'
 import { Button } from './ui'
+import { pickText } from '../test/texts'
 import { capitalize } from '../util'
 
-const icons = { time: Clock, words: WholeWord, quote: Quote, custom: PencilLine }
-const modeOptions = modes.map((mode) => {
-  const Icon = icons[mode]
-  return { value: mode, label: capitalize(mode), icon: <Icon size={15} aria-hidden /> }
-})
+// Without icons, which there is no room for in one row.
+const modeOptions = modes.map((mode) => ({ value: mode, label: capitalize(mode) }))
 
 const levelOptions: { value: WordLevel; label: string }[] = [
   { value: 'common', label: 'Common' },
@@ -80,7 +81,7 @@ function ConfigDialog({ config, text, onChange }: Props) {
         <div {...stylex.props(styles.stack)}>
           <Choices
             config={draft}
-            text={draft.mode === config.mode ? text : undefined}
+            text={textIdOf(draft) === textIdOf(config) && draft.mode === config.mode ? text : undefined}
             onChange={(next) => next.mode !== 'lesson' && setDraft(next)}
           />
         </div>
@@ -112,36 +113,37 @@ function Choices({ config, text, onChange }: Props) {
           label="Kind of test"
           options={modeOptions}
           value={config.mode}
-          onChange={(mode) => onChange(makeConfig(mode, undefined, config))}
+          // Between custom and document, the text stays the same.
+          onChange={(mode) => {
+            const text = textIdOf(config)
+            onChange(makeConfig(mode, mode === 'custom' ? text : undefined, { ...config, text }))
+          }}
         />
       </Card>
-      <Card label="Length">
+      <Card label={config.mode === 'custom' ? 'Text' : 'Length'}>
         {config.mode === 'practice' ? (
           <span {...stylex.props(styles.practice)}>{practising[config.amount]}</span>
         ) : config.mode === 'challenge' ? (
           <span {...stylex.props(styles.practice)}>Daily challenge</span>
         ) : config.mode === 'custom' ? (
-          <>
-            {text && (
-              <span {...stylex.props(styles.text)}>
-                <span {...stylex.props(styles.textName)}>{text.name}</span>
-                {text.count > 1 && (
-                  <span {...stylex.props(styles.part)}>
-                    part {text.number} of {text.count}
-                  </span>
-                )}
-              </span>
-            )}
-            <Link to="/custom" {...stylex.props(styles.link)}>
-              All texts
-            </Link>
-          </>
+          <TextChoice value={config.amount} text={text} onChange={(id) => onChange(makeConfig('custom', id, config))} />
         ) : (
           <>
+            {/* The minutes of a document and the lengths of quotes say it themselves. */}
+            {(config.mode === 'time' || config.mode === 'words') && (
+              <span aria-hidden {...stylex.props(styles.unit)}>
+                {config.mode === 'time' ? 'Seconds' : 'Words'}:
+              </span>
+            )}
             <Segmented
               look="plain"
-              label={{ time: 'Seconds', words: 'Number of words', quote: 'Quote length' }[config.mode]}
-              options={amounts[config.mode].map((amount) => ({ value: amount, label: String(amount) }))}
+              label={
+                { time: 'Seconds', words: 'Number of words', quote: 'Quote length', document: 'Minutes' }[config.mode]
+              }
+              options={amounts[config.mode].map((amount) => ({
+                value: amount,
+                label: config.mode === 'document' ? `${Number(amount) / 60} min` : String(amount),
+              }))}
               value={config.amount}
               onChange={(amount: string | number) => onChange(makeConfig(config.mode, amount, config))}
             />
@@ -155,23 +157,78 @@ function Choices({ config, text, onChange }: Props) {
           </>
         )}
       </Card>
-      <Card label="Word list" off={fixedText}>
-        <Segmented
-          look="plain"
-          label="Word list"
-          options={levelOptions}
-          value={config.level}
-          onChange={(level) => onChange({ ...config, level })}
-        />
-      </Card>
-      <Card label="Extras" off={fixedText}>
-        <Toggle
-          label="Punctuation"
-          on={config.punctuation}
-          onChange={(punctuation) => onChange({ ...config, punctuation })}
-        />
-        <Toggle label="Numbers" on={config.numbers} onChange={(numbers) => onChange({ ...config, numbers })} />
-      </Card>
+      {config.mode === 'document' ? (
+        <Card label="Text">
+          <TextChoice passages value={config.text} text={text} onChange={(id) => onChange({ ...config, text: id })} />
+        </Card>
+      ) : config.mode === 'custom' ? null : (
+        <>
+          <Card label="Word list" off={fixedText}>
+            <Segmented
+              look="plain"
+              label="Word list"
+              options={levelOptions}
+              value={config.level}
+              onChange={(level) => onChange({ ...config, level })}
+            />
+          </Card>
+          <Card label="Extras" off={fixedText}>
+            <Toggle
+              label="Punctuation"
+              on={config.punctuation}
+              onChange={(punctuation) => onChange({ ...config, punctuation })}
+            />
+            <Toggle label="Numbers" on={config.numbers} onChange={(numbers) => onChange({ ...config, numbers })} />
+          </Card>
+        </>
+      )}
+    </>
+  )
+}
+
+type TextChoiceProps = {
+  /** The id of the chosen text; null is the app's own passages, or in a custom test the text used last. */
+  value: string | null
+  onChange: (id: string | null) => void
+  /** The text being typed, which may have been deleted since. */
+  text?: TypedText
+  /** The app's own passages can be chosen too. */
+  passages?: boolean
+}
+
+/** What to type in a custom or document test. Takes the place of the word list, which they don't have. */
+function TextChoice({ value, onChange, text, passages = false }: TextChoiceProps) {
+  const texts = useStore(textsStore)
+  const chosen = value ?? (passages ? '' : (pickText(texts, null)?.id ?? ''))
+  const isGone = chosen !== '' && !texts.some(({ id }) => id === chosen)
+  return (
+    <>
+      {(passages || texts.length > 0 || isGone) && (
+        <select
+          aria-label={passages ? 'Text to copy' : 'Text to type'}
+          value={chosen}
+          onChange={(event) => onChange(event.target.value || null)}
+          {...stylex.props(styles.select)}
+        >
+          {passages && <option value="">Passages from this app</option>}
+          {isGone && <option value={chosen}>{text?.name ?? 'Deleted text'}</option>}
+          {texts
+            .toSorted((a, b) => b.usedAt - a.usedAt)
+            .map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+        </select>
+      )}
+      {text && text.count > 1 && (
+        <span {...stylex.props(styles.part)}>
+          part {text.number} of {text.count}
+        </span>
+      )}
+      <Link to="/custom" {...stylex.props(styles.link)}>
+        All texts
+      </Link>
     </>
   )
 }
@@ -223,15 +280,17 @@ const styles = stylex.create({
   },
   off: { opacity: 0.4, pointerEvents: 'none' },
   practice: { paddingInline: space[3], paddingBlock: 5, fontSize: font.sm, fontWeight: 600, color: colors.accent },
-  text: {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: space[2],
+  unit: { paddingLeft: space[2], fontSize: font.xs, color: colors.muted },
+  select: {
+    width: 220,
     minWidth: 0,
-    paddingInline: space[3],
+    paddingInline: space[2],
+    paddingBlock: 5,
+    borderWidth: 0,
+    borderRadius: radius.md,
+    backgroundColor: colors.background,
     fontSize: font.sm,
   },
-  textName: { maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 },
-  part: { whiteSpace: 'nowrap', color: colors.muted },
+  part: { paddingLeft: space[3], fontSize: font.sm, whiteSpace: 'nowrap', color: colors.muted },
   link: { paddingInline: space[3], paddingBlock: 5, fontSize: font.sm, color: colors.accent },
 })

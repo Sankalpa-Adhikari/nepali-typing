@@ -9,7 +9,7 @@ const MIN_AHEAD = 60
 export function useTypingTest(run: Run, onDone: (state: TestState) => void) {
   const { config } = run
   const endless = config.mode === 'time'
-  const limit = config.mode === 'time' ? config.amount : undefined
+  const limit = config.mode === 'time' || config.mode === 'document' ? config.amount : undefined
   const [state, dispatch] = useReducer(reduce, undefined, () => createTest(run.words(), endless, run.rule))
   const { status, startedAt } = state
 

@@ -3,7 +3,7 @@ import { type Lesson, lessons } from '../nepali/lessons'
 import { type WordLevel, wordLevels } from '../nepali/words'
 import { at } from '../util'
 
-export const modes = ['time', 'words', 'quote', 'custom'] as const
+export const modes = ['time', 'words', 'quote', 'custom', 'document'] as const
 /** The last three aren't chosen in the config bar, but started from their own pages. */
 export type Mode = (typeof modes)[number] | 'practice' | 'lesson' | 'challenge'
 
@@ -23,6 +23,8 @@ export const amounts = {
   time: [15, 30, 60, 120],
   words: [10, 25, 50, 100],
   quote: ['short', 'medium', 'long', 'meaning'] satisfies QuoteKind[],
+  /** In seconds, but offered as minutes. */
+  document: [60, 120, 300, 600],
 } as const
 
 /** What can be entered instead of one of the amounts above. */
@@ -49,6 +51,8 @@ export type TestConfig = Content &
     | { mode: 'lesson'; amount: string }
     /** The words of the day it's opened on. */
     | { mode: 'challenge'; amount: null }
+    /** Seconds to copy a text shown beside the typing. The text is a custom one's id; null is the app's own passages. */
+    | { mode: 'document'; amount: number; text: string | null }
   )
 
 /** The config as URL search params. Everything is optional: a bare "/" means "same as last time". */
@@ -58,6 +62,8 @@ export type TestSearch = {
   punctuation?: true
   numbers?: true
   level?: WordLevel
+  /** The id of the custom text to copy in a document test. */
+  text?: string
   /** The id of a result whose words to type again. */
   repeat?: string
 }
@@ -74,7 +80,7 @@ export const defaultConfig: TestConfig = {
 export function makeConfig(
   mode: Mode,
   amount: unknown,
-  content: Omit<Content, 'level'> & { level?: unknown },
+  content: Omit<Content, 'level'> & { level?: unknown; text?: unknown },
 ): TestConfig {
   const { punctuation, numbers } = content
   const rest = { punctuation, numbers, level: wordLevels.find((l) => l === content.level) ?? 'common' }
@@ -93,6 +99,13 @@ export function makeConfig(
       return { ...rest, mode, amount: findLesson(amount).id }
     case 'challenge':
       return { ...rest, mode, amount: null }
+    case 'document':
+      return {
+        ...rest,
+        mode,
+        amount: inLimits('time', amount) ? amount : 300,
+        text: typeof content.text === 'string' && content.text ? content.text : null,
+      }
   }
 }
 
@@ -108,17 +121,20 @@ export function parseConfig(raw: unknown): TestConfig | undefined {
       punctuation: raw.punctuation === true,
       numbers: raw.numbers === true,
       level: raw.level,
+      text: raw.text,
     })
   )
 }
 
-export function toSearch({ mode, amount, punctuation, numbers, level }: TestConfig): TestSearch {
+export function toSearch(config: TestConfig): TestSearch {
+  const { mode, amount, punctuation, numbers, level } = config
   return {
     mode,
     ...(amount !== null && { amount }),
     ...(usesWords(mode) && punctuation && { punctuation }),
     ...(usesWords(mode) && numbers && { numbers }),
     ...(usesWords(mode) && level !== 'common' && { level }),
+    ...(config.mode === 'document' && config.text && { text: config.text }),
   }
 }
 
@@ -128,6 +144,15 @@ export function findLesson(id: unknown): Lesson {
 
 /** Whether it can be the test that a bare "/" opens. Practice and lessons are started from their own pages. */
 export const canBeUsual = ({ mode }: TestConfig) => modes.some((m) => m === mode)
+
+/** The id of the custom text a test is made of, if it is. Custom without an id is the text used last. */
+export function textIdOf(config: TestConfig): string | null {
+  if (config.mode === 'custom') return config.amount
+  return config.mode === 'document' ? config.text : null
+}
+
+const inMinutes = (seconds: number) =>
+  seconds % 60 ? `${seconds} seconds` : seconds === 60 ? '1 minute' : `${seconds / 60} minutes`
 
 export function usesWords(mode: Mode): boolean {
   return mode === 'time' || mode === 'words'
@@ -141,6 +166,7 @@ export function describeConfig({ mode, amount, punctuation, numbers, level }: Te
     custom: 'custom text',
     practice: practiceNames[amount as PracticeKind],
     challenge: 'daily challenge',
+    document: `document, ${inMinutes(Number(amount))}`,
     lesson: `lesson, ${findLesson(amount).title}`,
   }[mode]
   if (!usesWords(mode)) return name

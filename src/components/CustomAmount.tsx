@@ -7,20 +7,23 @@ import { toggleStyles } from './toggle-styles'
 import { Button } from './ui'
 import { capitalize } from '../util'
 
-type Props = { mode: 'time' | 'words'; amount: number; onChange: (amount: number) => void }
+type Props = { mode: 'time' | 'words' | 'document'; amount: number; onChange: (amount: number) => void }
 
 /** The "Other" choice after the usual amounts: asks for any number within the limits. */
 export function CustomAmount({ mode, amount, onChange }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const isOther = !(amounts[mode] as readonly number[]).includes(amount)
-  const { min, max } = limits[mode]
-  const unit = mode === 'time' ? 'seconds' : 'words'
+  // A document's time is asked for in minutes, though it's kept in seconds.
+  const { min, max } = mode === 'document' ? { min: 1, max: limits.time.max / 60 } : limits[mode]
+  const scale = mode === 'document' ? 60 : 1
+  const unit = { time: 'seconds', words: 'words', document: 'minutes' }[mode]
+  const shown = Math.round((amount / scale) * 100) / 100
 
   const form = useAppForm({
-    defaultValues: { amount: String(amount) },
+    defaultValues: { amount: String(shown) },
     onSubmit: ({ value }) => {
       dialog.current?.close()
-      onChange(Number(value.amount))
+      onChange(Number(value.amount) * scale)
     },
   })
 
@@ -34,9 +37,9 @@ export function CustomAmount({ mode, amount, onChange }: Props) {
         }}
         {...stylex.props(toggleStyles.base, isOther && toggleStyles.on)}
       >
-        {isOther ? `Other: ${amount}` : 'Other'}
+        {isOther ? `Other: ${shown}` : 'Other'}
       </button>
-      <Dialog ref={dialog} title={mode === 'time' ? 'Length of the test' : 'Number of words'}>
+      <Dialog ref={dialog} title={mode === 'words' ? 'Number of words' : 'Length of the test'}>
         <form
           noValidate
           onSubmit={(event) => {
@@ -58,7 +61,7 @@ export function CustomAmount({ mode, amount, onChange }: Props) {
             {(field) => (
               <field.NumberField
                 label={capitalize(unit)}
-                help={`From ${min} to ${max.toLocaleString('en')}${mode === 'time' ? ' (one hour)' : ''}.`}
+                help={`From ${min} to ${max.toLocaleString('en')}${mode === 'words' ? '' : ' (one hour)'}.`}
               />
             )}
           </form.AppField>

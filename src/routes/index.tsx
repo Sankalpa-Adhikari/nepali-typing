@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex'
 import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
-import { RotateCcw } from 'lucide-react'
+import { Keyboard as KeyboardIcon, RotateCcw } from 'lucide-react'
 import { Suspense, use, useRef, useState } from 'react'
 import { ConfigBar } from '../components/ConfigBar'
+import { DocumentArea } from '../components/DocumentArea'
 import { Keyboard } from '../components/Keyboard'
 import { LessonHeader } from '../components/LessonHeader'
 import { TypingArea } from '../components/TypingArea'
@@ -10,6 +11,7 @@ import { findMeaning, useMeanings } from '../nepali/meanings'
 import { keyStatsStore } from '../storage/practice'
 import { settingsStore } from '../storage/settings'
 import { useStore } from '../storage/store'
+import { updateText } from '../storage/texts'
 import { findLesson, parseConfig, type TestConfig, type TestSearch, toSearch } from '../test/config'
 import { nextChar } from '../test/engine'
 import { useFocusMode, useSetFocusMode } from '../test/focus-mode'
@@ -64,13 +66,17 @@ function Test({ run }: { run: Run }) {
   function changeConfig(next: TestConfig) {
     // Custom without a text only opens /custom, which makes the choice once there is one.
     chooseUsualTest(next)
+    // So that it's the one to come back to.
+    if (next.mode === 'custom' && next.amount) updateText(next.amount, { usedAt: Date.now() })
     void navigate({ to: '/', search: toSearch(next), replace: true })
   }
 
   const progress =
     config.mode === 'time'
       ? `${config.amount - state.samples.length}`
-      : `${state.typed.length - 1}/${state.words.length}`
+      : config.mode === 'document'
+        ? clock(config.amount - state.samples.length)
+        : `${state.typed.length - 1}/${state.words.length}`
   const learning = config.mode === 'lesson' || config.mode === 'practice'
   const { meanings } = useMeanings(settings.meanings && learning)
   const word = state.words[state.typed.length - 1]
@@ -79,6 +85,7 @@ function Test({ run }: { run: Run }) {
 
   // Rules that are easy to forget about, and then look like a bug.
   const notes = [
+    config.mode === 'document' && 'The time starts with your first key',
     run.repeated && 'Same words as before',
     run.rule === 'stop' && 'Stops until right',
     run.rule === 'final' && 'No Backspace',
@@ -87,8 +94,17 @@ function Test({ run }: { run: Run }) {
     run.noPaceYet && 'No pace yet for this test',
   ].filter(Boolean)
 
+  const typing = {
+    state,
+    settings: { ...settings, keyboard: showKeyboard },
+    inputRef,
+    onPress: press,
+    onBackspace: backspace,
+    onRestart: restart,
+  }
+
   return (
-    <div {...stylex.props(styles.test, config.mode === 'lesson' && styles.lesson)}>
+    <div {...stylex.props(styles.test, (config.mode === 'lesson' || config.mode === 'document') && styles.lesson)}>
       <div {...stylex.props(styles.fades, focusMode && styles.faded)}>
         {config.mode === 'lesson' ? (
           <LessonHeader lesson={findLesson(config.amount)} />
@@ -113,15 +129,11 @@ function Test({ run }: { run: Run }) {
             </p>
           )}
         </div>
-        <TypingArea
-          state={state}
-          settings={{ ...settings, keyboard: showKeyboard }}
-          pace={pace}
-          inputRef={inputRef}
-          onPress={press}
-          onBackspace={backspace}
-          onRestart={restart}
-        />
+        {config.mode === 'document' ? (
+          <DocumentArea paragraphs={run.paragraphs} {...typing} />
+        ) : (
+          <TypingArea pace={pace} {...typing} />
+        )}
       </div>
       {/* Right after the typing area in the tab order, so Tab then Enter restarts. */}
       <div {...stylex.props(styles.actions)}>
@@ -132,22 +144,36 @@ function Test({ run }: { run: Run }) {
             restart()
             inputRef.current?.focus()
           }}
-          {...stylex.props(styles.restart)}
+          {...stylex.props(styles.action)}
         >
           <RotateCcw size={16} aria-hidden /> Restart
           <kbd aria-hidden {...stylex.props(styles.kbd)}>
             Esc
           </kbd>
         </button>
+        {config.mode !== 'lesson' && (
+          <button
+            type="button"
+            onClick={() => {
+              settingsStore.set({ ...settings, keyboard: !settings.keyboard })
+              inputRef.current?.focus()
+            }}
+            {...stylex.props(styles.action)}
+          >
+            <KeyboardIcon size={16} aria-hidden /> {settings.keyboard ? 'Hide keyboard' : 'Show keyboard'}
+          </button>
+        )}
       </div>
       {showKeyboard && <Keyboard next={nextChar(state)} weak={weak} onPress={press} onBackspace={backspace} />}
     </div>
   )
 }
 
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+
 const styles = stylex.create({
   test: { display: 'grid', gap: space[6], marginBlock: 'auto', gridTemplateColumns: 'minmax(0, 1fr)' },
-  // A lesson's heading is taller than the options, and the keyboard should still fit.
+  // A lesson's heading and a document's pages are taller than usual, and the keyboard should still fit.
   lesson: { gap: space[3] },
   fades: { transitionProperty: 'opacity', transitionDuration: '200ms' },
   faded: { opacity: { default: 0, ':focus-within': 1 } },
@@ -177,8 +203,8 @@ const styles = stylex.create({
     fontVariantNumeric: 'tabular-nums',
   },
   wpm: { fontSize: font.base, color: colors.muted, fontWeight: 400 },
-  actions: { display: 'flex', justifyContent: 'center' },
-  restart: {
+  actions: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: space[2] },
+  action: {
     display: 'inline-flex',
     alignItems: 'center',
     gap: space[2],

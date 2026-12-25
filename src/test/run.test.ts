@@ -203,6 +203,44 @@ describe('finishing a run', () => {
   })
 })
 
+describe('a document', () => {
+  const document = (text?: string) =>
+    toSearch(makeConfig('document', 120, { punctuation: false, numbers: false, text }))
+
+  it('is all of a text from its start, and leaves the place in it alone', async () => {
+    const app = await open()
+    app.textsStore.set([{ ...long, text: long.text.replace(' ', '\n'), position: 50 }, short])
+    const run = app.openRun(document('ta'))!
+    expect(run).toMatchObject({ config: { amount: 120, text: 'ta' }, paragraphs: [0, 1], text: { name: 'Long' } })
+    expect(run.words()).toEqual(numbered(0, 150))
+    const result = complete(run)
+    expect(app.describeResult(result)).toBe('document, 2 minutes “Long”')
+    expect(app.listKinds([result]).map(({ name }) => name)).toEqual(['document, 2 minutes “Long”'])
+    expect(app.textsStore.get()[0]?.position).toBe(50)
+    // It's still the same kind once it was stored and read again.
+    expect((await open()).resultsStore.get()[0]?.config).toEqual(result.config)
+  })
+
+  it('is made of passages without a text, and never of another text than asked for', async () => {
+    const app = await open()
+    app.textsStore.set([short])
+    const run = app.openRun(document())!
+    expect(run.text).toBeUndefined()
+    expect(run.paragraphs!.length).toBeGreaterThan(10)
+    expect(run.words()).toEqual(run.words())
+    expect(app.openRun(document('gone'))).toBeUndefined()
+  })
+
+  it('can be the usual test, with passages once its text is gone', async () => {
+    const app = await open()
+    app.textsStore.set([long])
+    app.chooseUsualTest(makeConfig('document', 600, { punctuation: false, numbers: false, text: 'ta' }))
+    expect(app.openRun({})).toMatchObject({ config: { mode: 'document', amount: 600 }, text: { name: 'Long' } })
+    app.deleteText('ta')
+    expect(app.openRun({})).toMatchObject({ config: { mode: 'document', amount: 600, text: null }, text: undefined })
+  })
+})
+
 describe('a repeat', () => {
   it('has the same words, and does not move the text', async () => {
     const app = await open()

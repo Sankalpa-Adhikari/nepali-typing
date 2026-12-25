@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { untypeable } from '../nepali/layout'
 import { normalizeNepali } from '../nepali/normalize'
 import { configStore } from '../storage/settings'
-import { newTextId, saveText } from '../storage/texts'
+import { useStore } from '../storage/store'
+import { newTextId, saveText, textsStore } from '../storage/texts'
 import { makeConfig, toSearch } from '../test/config'
 import {
   type CustomText,
@@ -42,6 +43,7 @@ const sizeOptions = partSizes.map((size) => ({ value: String(size), label: size 
 export function TextForm({ text: old }: { text?: CustomText }) {
   const navigate = useNavigate()
   const [full, setFull] = useState(false)
+  const hasTexts = useStore(textsStore).length > 0
   const form = useAppForm({
     defaultValues: { name: old?.name ?? '', text: old?.text ?? '', partSize: String(old?.partSize ?? 100) },
     onSubmitMeta: { start: true },
@@ -128,7 +130,8 @@ export function TextForm({ text: old }: { text?: CustomText }) {
           Start typing
         </Button>
         <Button onClick={() => void form.handleSubmit({ start: false })}>Save</Button>
-        <Link to="/custom" {...stylex.props(buttonStyles.base, buttonStyles.quiet)}>
+        {/* Without a text, /custom is this form again. */}
+        <Link to={hasTexts ? '/custom' : '/'} {...stylex.props(buttonStyles.base, buttonStyles.quiet)}>
           Cancel
         </Link>
       </div>
