@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { splitClusters } from './clusters'
 import { randomWords, toNepaliDigits } from './generate'
-import { charForKey, charForText, isJoiner, isWrongShift, keycap, rows, strokeForChar, untypeable, ZWJ } from './layout'
+import {
+  charForKey,
+  charForText,
+  isJoiner,
+  isWrongShift,
+  keycap,
+  rows,
+  strokeForChar,
+  strokeName,
+  untypeable,
+  ZWJ,
+} from './layout'
 import { normalizeNepali } from './normalize'
 import { quotes } from './quotes'
 import { words, wordsByLevel } from './words'
@@ -9,12 +20,48 @@ import { at } from '../util'
 
 describe('layout', () => {
   it('maps keys the way the Romanized layout does', () => {
-    const typed = (keys: [string, boolean][]) => keys.map(([code, shift]) => charForKey(code, shift)).join('')
-    const k = (code: string): [string, boolean] => [code, false]
-    expect(typed([k('KeyN'), k('KeyM'), k('KeyS'), k('Slash'), k('KeyT'), k('KeyE')])).toBe('नमस्ते')
-    expect(charForKey('KeyN', true)).toBe('ण')
-    expect(charForKey('Period', false)).toBe('।')
-    expect(charForKey('Enter', false)).toBeUndefined()
+    const typed = (codes: string[]) => codes.map((code) => charForKey(code)).join('')
+    expect(typed(['KeyN', 'KeyM', 'KeyS', 'Slash', 'KeyT', 'KeyE'])).toBe('नमस्ते')
+    expect(charForKey('KeyN', { shift: true })).toBe('ण')
+    expect(charForKey('Period')).toBe('।')
+    expect(charForKey('Enter')).toBeUndefined()
+  })
+
+  it('places symbols as Windows does', () => {
+    const plain = rows.map((row) => row.map((key) => key.base).join(' '))
+    const shifted = rows.map((row) => row.map((key) => key.shift).join(' '))
+    expect(plain).toEqual([
+      '़ १ २ ३ ४ ५ ६ ७ ८ ९ ० - \u200d',
+      'ट ौ े र त य ु ि ो प इ ए \\',
+      "ा स द उ ग ह ज क ल ; '",
+      'ष ड च व ब न म , । ्',
+    ])
+    expect(shifted).toEqual([
+      'ऽ ! @ # रु. % / & * ( ) _ \u200c',
+      'ठ औ ै ृ थ ञ ू ी ओ फ ई ऐ |',
+      'आ श ध ऊ घ अ झ ख ॥ ः "',
+      'ऋ ढ छ ँ भ ण ं ङ . ?',
+    ])
+  })
+
+  it('has more characters on Ctrl and AltGr', () => {
+    expect(charForKey('Semicolon', { ctrl: true })).toBe(':')
+    expect(charForKey('Backslash', { ctrl: true })).toBe('ॐ')
+    expect(charForKey('KeyS', { ctrl: true, alt: true })).toBe('क्र')
+    expect(charForKey('KeyF', { ctrl: true, alt: true, shift: true })).toBe('द्य')
+    expect(charForKey('KeyS', { ctrl: true })).toBeUndefined()
+    expect(charForKey('KeyS', { alt: true })).toBeUndefined()
+    // The browser zooms with it.
+    expect(charForKey('Equal', { ctrl: true })).toBeUndefined()
+    expect(untypeable('समय: ॐ')).toEqual([])
+  })
+
+  it('names the keys to press', () => {
+    expect(strokeName('न')).toBe('N')
+    expect(strokeName('ः')).toBe('Shift + ;')
+    expect(strokeName(':')).toBe('Ctrl + ;')
+    expect(strokeName('ॠ', ' ')).toBe('Ctrl Alt X')
+    expect(strokeName('$')).toBeUndefined()
   })
 
   it('has 47 keys, and every character leads back to a key that makes it', () => {
@@ -22,7 +69,7 @@ describe('layout', () => {
     expect(keys).toHaveLength(47)
     for (const char of keys.flatMap((key) => [key.base, key.shift])) {
       const stroke = strokeForChar(char)!
-      expect(charForKey(stroke.key.code, stroke.shift)).toBe(char)
+      expect(charForKey(stroke.key.code, stroke)).toBe(char)
     }
   })
 

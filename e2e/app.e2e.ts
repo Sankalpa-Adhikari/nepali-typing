@@ -220,6 +220,17 @@ test('an English keyboard types the Romanized layout', async ({ page }) => {
   await expect(page.getByText("Below 90% this time. You've already passed this lesson.")).toBeVisible()
 })
 
+test('Ctrl, AltGr and keys that make several characters type as on Windows', async ({ page }) => {
+  await page.goto('/custom')
+  await page.getByLabel('Text to type').fill('समय: ॐ क्रम रु. दुःख')
+  await page.getByRole('button', { name: 'Start typing' }).click()
+  await expect(area(page)).toBeFocused()
+  const keys = 's m y Control+Semicolon Space Control+Backslash Space Control+Alt+KeyS m Space Shift+Digit4 Space'
+  for (const key of `${keys} d u Shift+Semicolon Shift+KeyK`.split(' ')) await page.keyboard.press(key)
+  await expect(page).toHaveURL(/\/results\//)
+  await expect(page.getByText('No mistakes.')).toBeVisible()
+})
+
 test('a lesson earns stars and XP, which are celebrated once', async ({ page }) => {
   await page.goto('/?mode=lesson&amount=first-keys')
   await typeTest(page)

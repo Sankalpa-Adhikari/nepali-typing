@@ -117,13 +117,13 @@ To add words or quotes, edit `src/nepali/words.ts` or `src/nepali/quotes.ts` and
 
 ## How it scores
 
-- **WPM** is the characters in correctly typed words, spaces included, divided by 5, per minute. In this layout one character is one key press, so scores compare fairly with an English test.
+- **WPM** is the characters in correctly typed words, spaces included, divided by 5, per minute. In this layout one character is nearly always one key press, so scores compare fairly with an English test.
 - **Raw WPM** counts every key press, right or wrong.
 - Timed tests with no key press in the last 5 seconds, and custom texts under 10 words, are shown but **not saved**.
 - **Accuracy** is the share of key presses that were right, including mistakes you went back and fixed.
 - The invisible joiner in words like गर्‍यो can be skipped; it is filled in for you and isn't counted.
 
-The layout is the one Linux ships (`np` in XKB). Other versions of the Romanized layout may place a few symbols differently; the table to change is in `src/nepali/layout.ts`.
+The layout is the "Nepali Unicode Romanized Layout" for Windows, with its Ctrl and AltGr (Ctrl + Alt) characters: `:` is Ctrl + `;` and ॐ is Ctrl + `\`. The one left out is `=` on Ctrl + `=`, which browsers use to zoom. The version Linux ships (`np` in XKB) places a few symbols differently; the table to change is in `src/nepali/layout.ts`.
 
 ## Licence
 

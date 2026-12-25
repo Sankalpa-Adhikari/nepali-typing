@@ -5,7 +5,7 @@ import { buttonStyles } from '../components/button-styles'
 import { Dialog, DialogActions } from '../components/Dialog'
 import { KeyHeatmap } from '../components/KeyHeatmap'
 import { Button, PageTitle } from '../components/ui'
-import { keycap, strokeForChar } from '../nepali/layout'
+import { keycap, strokeForChar, strokeName } from '../nepali/layout'
 import { keyStatsStore } from '../storage/practice'
 import { useStore } from '../storage/store'
 import { rankKeys, usualSlip } from '../test/keys'
@@ -72,9 +72,7 @@ function KeysPage() {
                 return (
                   <tr key={char}>
                     <td {...stylex.props(styles.cell, styles.char)}>{keycap(char)}</td>
-                    <td {...stylex.props(styles.cell)}>
-                      {stroke && `${stroke.shift ? 'Shift + ' : ''}${stroke.key.latin.toUpperCase()}`}
-                    </td>
+                    <td {...stylex.props(styles.cell)}>{strokeName(char)}</td>
                     <td {...stylex.props(styles.cell, styles.number)}>{Math.round(stat.miss * 100)}%</td>
                     <td {...stylex.props(styles.cell, styles.number)}>
                       {stat.ms ? `${(stat.ms / 1000).toFixed(2)} s` : '–'}

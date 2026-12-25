@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { Link } from '@tanstack/react-router'
-import { isJoiner, keycap, strokeForChar } from '../nepali/layout'
+import { isJoiner, keycap, strokeName } from '../nepali/layout'
 import { type Lesson, lessons } from '../nepali/lessons'
 import { colors, font, radius, space } from '../tokens.stylex'
 
@@ -20,17 +20,14 @@ export function LessonHeader({ lesson }: { lesson: Lesson }) {
       <p {...stylex.props(styles.note)}>{lesson.note}</p>
       {chars.length > 0 && (
         <ul aria-label="New keys" {...stylex.props(styles.keys)}>
-          {chars.map((char) => {
-            const stroke = strokeForChar(char)
-            return (
-              <li key={char} {...stylex.props(styles.key)}>
-                <span lang="ne" {...stylex.props(styles.char)}>
-                  {keycap(char)}
-                </span>
-                {stroke && `${stroke.shift ? 'Shift ' : ''}${stroke.key.latin.toUpperCase()}`}
-              </li>
-            )
-          })}
+          {chars.map((char) => (
+            <li key={char} {...stylex.props(styles.key)}>
+              <span lang="ne" {...stylex.props(styles.char)}>
+                {keycap(char)}
+              </span>
+              {strokeName(char, ' ')}
+            </li>
+          ))}
         </ul>
       )}
     </div>

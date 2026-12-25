@@ -6,6 +6,7 @@ import { charForKey, charForText, isDevanagari, isWrongShift, shiftSide } from '
 export type KeyPress = Pick<KeyboardEvent, 'key' | 'code' | 'shiftKey' | 'ctrlKey' | 'altKey' | 'metaKey' | 'repeat'>
 
 export type KeyMeaning =
+  /** Usually one character, but a few keys make several. */
   | { type: 'press'; char: string }
   | { type: 'backspace'; wholeWord: boolean }
   | { type: 'restart' }
@@ -32,10 +33,12 @@ export function createKeyReader() {
       const modified = event.ctrlKey || event.altKey || event.metaKey
       if (event.key === 'Escape') return { type: 'restart' }
       if (event.key === 'Backspace') return { type: 'backspace', wholeWord: modified }
-      if (modified) return { type: 'leave' }
+      const held = { shift: event.shiftKey, ctrl: event.ctrlKey, alt: event.altKey }
+      // Ctrl and AltGr type a few characters. Everything else with them is a shortcut.
+      if (modified && (event.metaKey || charForKey(event.code, held) === undefined)) return { type: 'leave' }
       if (event.key === 'Enter') return { type: 'ignore' }
       const char =
-        event.key === ' ' ? ' ' : isDevanagari(event.key) ? event.key : charForKey(event.code, event.shiftKey)
+        event.key === ' ' ? ' ' : !modified && isDevanagari(event.key) ? event.key : charForKey(event.code, held)
       if (char === undefined) return { type: 'leave' }
       if (event.repeat) return { type: 'ignore' }
       if (oppositeShift && char !== ' ' && isWrongShift(event.code, shifts)) {

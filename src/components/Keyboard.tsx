@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { Delete } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
-import { keycap, rows, shiftSide, strokeForChar } from '../nepali/layout'
+import { charOn, type Held, keycap, rows, shiftSide, strokeForChar } from '../nepali/layout'
 import { colors, font, media, radius, space } from '../tokens.stylex'
 
 type Props = {
@@ -18,12 +18,12 @@ type Props = {
  * hidden from assistive technology because it only repeats the real keyboard.
  */
 export function Keyboard({ next, weak, onPress, onBackspace }: Props) {
-  const [shift, setShift] = useState(false)
+  const [held, setHeld] = useState<Held>({})
   const stroke = next === undefined ? undefined : strokeForChar(next)
   const litShift = stroke?.shift ? shiftSide(stroke.key.code) : undefined
 
   const shiftKey = (side: 'left' | 'right', width: number) => (
-    <Cap width={width} lit={litShift === side} held={shift} onTap={() => setShift(!shift)}>
+    <Cap width={width} lit={litShift === side} held={held.shift} onTap={() => setHeld({ ...held, shift: !held.shift })}>
       <span {...stylex.props(styles.name)}>Shift</span>
     </Cap>
   )
@@ -37,17 +37,23 @@ export function Keyboard({ next, weak, onPress, onBackspace }: Props) {
           {r === 3 && shiftKey('left', 2.25)}
           {row.map((key) => {
             const lit = stroke?.key === key
-            const shifted = shift || (lit && stroke.shift)
-            const main = keycap(shifted ? key.shift : key.base)
-            const other = keycap(shifted ? key.base : key.shift)
+            const shown = {
+              shift: held.shift || (lit && stroke.shift),
+              ctrl: held.ctrl || (lit && stroke.ctrl),
+              alt: held.alt || (lit && stroke.alt),
+            }
+            const mainChar = charOn(key, shown) ?? ''
+            const otherChar = charOn(key, { ...shown, shift: !shown.shift }) ?? ''
+            const main = keycap(mainChar)
+            const other = keycap(otherChar)
             return (
               <Cap
                 key={key.code}
                 width={key.code === 'Backslash' ? 1.5 : 1}
                 lit={lit}
                 onTap={() => {
-                  onPress(shift ? key.shift : key.base)
-                  setShift(false)
+                  for (const char of charOn(key, held) ?? '') onPress(char)
+                  setHeld({})
                 }}
               >
                 <span {...stylex.props(styles.corner, styles.latin, !lit && styles.faint)}>
@@ -58,10 +64,10 @@ export function Keyboard({ next, weak, onPress, onBackspace }: Props) {
                   <span {...stylex.props(styles.corner, styles.other, !lit && styles.faint)}>{other}</span>
                 )}
                 <span {...stylex.props(styles.main, main.startsWith('ZW') && styles.joiner)}>{main}</span>
-                {weak.includes(shifted ? key.shift : key.base) && (
+                {weak.includes(mainChar) && (
                   <span {...stylex.props(styles.mark, styles.markMain, lit && styles.markLit)} />
                 )}
-                {weak.includes(shifted ? key.base : key.shift) && (
+                {weak.includes(otherChar) && (
                   <span {...stylex.props(styles.mark, styles.markOther, lit && styles.markLit)} />
                 )}
               </Cap>
@@ -77,7 +83,17 @@ export function Keyboard({ next, weak, onPress, onBackspace }: Props) {
         </div>
       ))}
       <div {...stylex.props(styles.row)}>
-        <Gap width={4} />
+        <Cap
+          width={2}
+          lit={stroke?.ctrl ?? false}
+          held={held.ctrl}
+          onTap={() => setHeld({ ...held, ctrl: !held.ctrl })}
+        >
+          <span {...stylex.props(styles.name)}>Ctrl</span>
+        </Cap>
+        <Cap width={2} lit={stroke?.alt ?? false} held={held.alt} onTap={() => setHeld({ ...held, alt: !held.alt })}>
+          <span {...stylex.props(styles.name)}>Alt</span>
+        </Cap>
         <Cap width={7} lit={next === ' '} onTap={() => onPress(' ')}>
           <span {...stylex.props(styles.name)}>Space</span>
         </Cap>

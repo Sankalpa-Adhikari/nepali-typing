@@ -84,6 +84,9 @@ export function weakKeys(stats: KeyStats, max = 5): string[] {
 export function usualSlip(char: string, stat: KeyStat): { typed: string; shiftOnly: boolean } | undefined {
   const [typed] = Object.entries(stat.instead).sort((a, b) => b[1] - a[1])[0] ?? []
   if (typed === undefined) return undefined
-  const key = strokeForChar(char)?.key
-  return { typed, shiftOnly: key !== undefined && strokeForChar(typed)?.key === key }
+  const right = strokeForChar(char)
+  const wrong = strokeForChar(typed)
+  const shiftOnly =
+    right !== undefined && right.key === wrong?.key && right.ctrl === wrong.ctrl && right.alt === wrong.alt
+  return { typed, shiftOnly }
 }
