@@ -29,6 +29,15 @@ describe('engine', () => {
     expect(type(wrong, ' ').status).toBe('done')
   })
 
+  it('starts over with the same words, which only counts as a repeat once some were typed', () => {
+    const idle = createTest(['घर', 'म'], false, 'stop')
+    expect(reduce(idle, { type: 'repeat' })).toBe(idle)
+    const repeat = reduce(type(idle, 'घ'), { type: 'repeat' })
+    expect(repeat).toEqual({ ...idle, repeated: true })
+    expect(type(repeat, 'घर म')).toMatchObject({ status: 'done', repeated: true })
+    expect(reduce(repeat, { type: 'restart', words: ['म'], endless: false }).repeated).toBe(false)
+  })
+
   it('keeps extra characters up to a limit', () => {
     const state = type(createTest(['घर', 'म'], false), 'घर' + 'क'.repeat(20))
     expect(state.typed[0]).toBe('घर' + 'क'.repeat(8))

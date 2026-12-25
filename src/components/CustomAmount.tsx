@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { Pencil } from 'lucide-react'
 import { useRef } from 'react'
 import { amounts, limits } from '../test/config'
 import { Dialog, DialogActions } from './Dialog'
@@ -9,7 +10,7 @@ import { capitalize } from '../util'
 
 type Props = { mode: 'time' | 'words' | 'document'; amount: number; onChange: (amount: number) => void }
 
-/** The "Other" choice after the usual amounts: asks for any number within the limits. */
+/** The pencil after the usual amounts, for another one: asks for any number within the limits. */
 export function CustomAmount({ mode, amount, onChange }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const isOther = !(amounts[mode] as readonly number[]).includes(amount)
@@ -31,13 +32,15 @@ export function CustomAmount({ mode, amount, onChange }: Props) {
     <>
       <button
         type="button"
+        aria-label={isOther ? `Other: ${shown}` : 'Other'}
+        title={isOther ? `${shown} ${unit}` : `Another number of ${unit}`}
         onClick={() => {
           form.reset()
           dialog.current?.showModal()
         }}
-        {...stylex.props(toggleStyles.base, isOther && toggleStyles.on)}
+        {...stylex.props(toggleStyles.base, toggleStyles.withIcon, isOther && toggleStyles.on)}
       >
-        {isOther ? `Other: ${shown}` : 'Other'}
+        <Pencil size={12} aria-hidden /> {isOther && shown}
       </button>
       <Dialog ref={dialog} title={mode === 'words' ? 'Number of words' : 'Length of the test'}>
         <form

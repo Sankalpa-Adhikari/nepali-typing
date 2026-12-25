@@ -1,10 +1,11 @@
 import * as stylex from '@stylexjs/stylex'
+import type { LucideIcon } from 'lucide-react'
 import { useId } from 'react'
-import { colors, font, radius, space } from '../tokens.stylex'
+import { colors, font, media, radius, space } from '../tokens.stylex'
 
 type Props<T extends string | number> = {
   label: string
-  options: readonly { value: T; label: string }[]
+  options: readonly { value: T; label: string; icon?: LucideIcon; /** A tooltip. */ title?: string }[]
   value: T
   onChange: (value: T) => void
   /** `plain` marks the choice by color and weight alone, for rows of many small groups. */
@@ -19,6 +20,7 @@ export function Segmented<T extends string | number>({ label, options, value, on
       {options.map((option) => (
         <label
           key={option.value}
+          title={option.title}
           {...stylex.props(
             styles.option,
             option.value === value && styles.selected,
@@ -33,6 +35,7 @@ export function Segmented<T extends string | number>({ label, options, value, on
             onChange={() => onChange(option.value)}
             {...stylex.props(styles.radio)}
           />
+          {option.icon && <option.icon size={12} aria-hidden />}
           {option.label}
         </label>
       ))}
@@ -62,7 +65,8 @@ const styles = stylex.create({
     color: { default: colors.accent, ':hover': colors.accent },
     fontWeight: 600,
   },
-  plain: { paddingInline: 6 },
+  // Small, so that the config bar fits on one line. On a narrow screen it's in a dialog, with more room.
+  plain: { gap: 4, paddingInline: 6, fontSize: { default: font.xs, [media.narrow]: font.sm } },
   raised: { backgroundColor: colors.background },
   radio: { position: 'absolute', inset: 0, margin: 0, opacity: 0, cursor: 'pointer' },
 })

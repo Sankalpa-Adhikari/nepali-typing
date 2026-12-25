@@ -36,6 +36,47 @@ test('a finished test shows its result, and is kept in the history', async ({ pa
   await expect(page.getByText('Fastest')).toBeVisible()
 })
 
+test('a test can be started over with the same words', async ({ page }) => {
+  await page.goto('/?mode=words&amount=10')
+  const words = await shownWords(page)
+  const repeat = page.getByRole('button', { name: 'Repeat' })
+  await expect(repeat).toBeDisabled()
+  await page.keyboard.insertText(words[0]![0]!)
+  await repeat.click()
+  await expect(repeat).toBeDisabled()
+  expect(await typeTest(page)).toEqual(words)
+  await expect(page.getByText(/^Not saved to your history, as you'd already typed/)).toBeVisible()
+
+  // A custom text still counts, as it restarts with the same words anyway.
+  await page.goto('/custom/new')
+  await page.getByLabel('Text to type').fill('एक दुई तीन चार पाँच छ सात आठ नौ दस')
+  await page.getByLabel('Name', { exact: true }).fill('Count')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await page.goto('/?mode=custom')
+  const text = await shownWords(page)
+  await page.keyboard.insertText('ए')
+  await repeat.click()
+  expect(await typeTest(page)).toEqual(text)
+  await expect(page).toHaveURL(/\/results\//)
+  await expect(page.getByText(/^Not saved/)).toBeHidden()
+
+  // A document goes back to its start.
+  await page.goto('/?mode=document&amount=300')
+  const page1 = page.locator('[data-page]')
+  const copy = await page1.textContent()
+  await expect(page.getByRole('textbox', { name: 'Type the document here' })).toBeFocused()
+  await page.keyboard.insertText('क')
+  await repeat.click()
+  await expect(repeat).toBeDisabled()
+  expect(await page1.textContent()).toBe(copy)
+
+  // Restarting still gives new ones.
+  await page.goto('/?mode=words&amount=10')
+  const others = await shownWords(page)
+  await page.keyboard.press('Escape')
+  await expect.poll(() => shownWords(page)).not.toEqual(others)
+})
+
 test('a wrong word is listed, and can be practised', async ({ page }) => {
   await page.goto('/?mode=words&amount=10')
   const words = await typeTest(page, (word, i) => (i === 4 ? `${word}क` : word))
@@ -359,10 +400,10 @@ test('a document is chosen beside the other kinds of test, in one row', async ({
   await page.goto('/?mode=time&amount=30')
   await expect(cards).toHaveCount(4)
   expect(await rows()).toBe(1)
-  await expect(cards.getByText('Seconds:')).toBeVisible()
+  await expect(cards.getByTitle('30 seconds')).toBeVisible()
   // The widest it gets.
   await page.goto('/?mode=words&amount=1000&level=extended&punctuation=true&numbers=true')
-  await expect(cards.getByText('Words:')).toBeVisible()
+  await expect(cards.getByTitle('1000 words')).toBeVisible()
   expect(await rows()).toBe(1)
   await page.getByText('Document', { exact: true }).first().click()
   await expect(page).toHaveURL(/mode=document&amount=300$/)
@@ -428,6 +469,21 @@ test('a custom text is chosen from the list above the test', async ({ page }) =>
   await dialog.getByRole('combobox').selectOption({ label: 'First' })
   await dialog.getByRole('button', { name: 'Use this' }).click()
   await expect.poll(() => shownWords(page)).toHaveLength(50)
+})
+
+test('a document stays at the current word when the keyboard is shown', async ({ page }) => {
+  await page.goto('/?mode=document&amount=600')
+  await page.getByRole('button', { name: 'Hide keyboard' }).click()
+  await expect(page.getByRole('textbox', { name: 'Type the document here' })).toBeFocused()
+  const source = page.getByRole('region', { name: 'Document' })
+  const words = (await source.textContent())!.split(/\s+/).filter(Boolean)
+  // Far enough down that a lower page would hide it.
+  await page.keyboard.insertText(words.slice(0, 70).join(' '))
+  await expect(page.locator('[data-page] [data-caret]')).toHaveText(words[69]!)
+  await page.getByRole('button', { name: 'Show keyboard' }).click()
+  await expect(page.getByRole('button', { name: 'Hide keyboard' })).toBeVisible()
+  await expect(source.locator('[data-current]')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('[data-page] [data-caret]')).toBeInViewport({ ratio: 0.9 })
 })
 
 test('the keyboard can be hidden during a test, and stays hidden', async ({ page }) => {

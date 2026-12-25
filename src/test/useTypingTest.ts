@@ -42,6 +42,8 @@ export function useTypingTest(run: Run, onDone: (state: TestState) => void) {
     if (status === 'done') finished()
   }, [status])
 
+  const restart = () => dispatch({ type: 'restart', words: run.words(), endless })
+
   return {
     state,
     /** Types one character; any whitespace is the space bar. */
@@ -50,6 +52,8 @@ export function useTypingTest(run: Run, onDone: (state: TestState) => void) {
       dispatch(/\s/.test(char) ? { type: 'space', now } : { type: 'insert', char, now })
     },
     backspace: (wholeWord = false) => dispatch({ type: wholeWord ? 'deleteWord' : 'backspace' }),
-    restart: () => dispatch({ type: 'restart', words: run.words(), endless }),
+    restart,
+    /** Starts over with the same words. Where a restart has them too, it's the same thing, and still counts. */
+    repeat: () => (run.newWords ? dispatch({ type: 'repeat' }) : restart()),
   }
 }
